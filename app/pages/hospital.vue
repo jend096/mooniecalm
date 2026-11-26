@@ -390,15 +390,15 @@ function goBack() {
         v-for="(h, i) in hospitals"
         :id="`hospital-${cssId(h.id)}`"
         :key="h.id"
-        class="flex items-start gap-3 rounded-card border bg-moon-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition"
+        class="flex cursor-pointer items-start gap-3 rounded-card border bg-moon-card p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition hover:bg-moon-pink-soft/50 hover:shadow-[0_2px_8px_rgba(0,0,0,0.12)] active:scale-[0.99]"
         :class="h.id === selectedId ? 'border-moon-period' : 'border-transparent'"
+        @click="selectHospital(h)"
       >
         <button
           type="button"
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold leading-[14px] text-moon-on-ink"
           :class="h.id === selectedId ? 'bg-moon-period' : 'bg-moon-ink'"
           :aria-label="`ดูตำแหน่ง ${h.name} บนแผนที่`"
-          @click="selectHospital(h)"
         >
           {{ i + 1 }}
         </button>
@@ -413,6 +413,7 @@ function goBack() {
               :href="`tel:${h.phone}`"
               class="flex items-center justify-center gap-[6px] rounded-full bg-moon-ink px-4 py-[6px] text-[13px] font-medium leading-[17px] text-moon-on-ink transition active:scale-95"
               :aria-label="`โทรหา ${h.name}`"
+              @click.stop
             >
               <FaIcon name="phone" class="h-3 w-3" />
               โทร
@@ -429,7 +430,7 @@ function goBack() {
             <button
               type="button"
               class="flex items-center justify-center rounded-full bg-moon-pink px-4 py-[6px] text-[13px] leading-[17px] transition active:scale-95"
-              @click="startNavigation(h)"
+              @click.stop="startNavigation(h)"
             >
               นำทาง
             </button>
