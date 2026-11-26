@@ -25,7 +25,7 @@ function next() {
       <StepProgress :step="4" :total="4" />
     </div>
 
-    <div class="relative z-10 flex flex-1 flex-col px-6 pt-24">
+    <div class="relative z-10 flex flex-1 flex-col px-6 pt-20">
       <h1 class="text-left text-2xl font-semibold text-moon-ink">
         ในชีวิตประจำวัน คุณมักจะ<br>เลือกดื่มน้ำแบบไหน?
       </h1>

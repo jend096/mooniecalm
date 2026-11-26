@@ -32,7 +32,7 @@ function next() {
 
 <template>
   <div class="flex min-h-dvh flex-col bg-gradient-to-b from-moon-bg to-moon-bg-end">
-    <div class="flex flex-1 flex-col px-6 pb-8 pt-24">
+    <div class="flex flex-1 flex-col px-6 pb-8 pt-20">
       <h1 class="text-left text-2xl font-semibold text-moon-ink">
         ประจำเดือนครั้งล่าสุด<br>ของคุณเริ่มวันไหน ?
       </h1>

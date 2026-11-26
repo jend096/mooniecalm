@@ -12,7 +12,7 @@ function next() {
 
 <template>
   <div class="relative flex min-h-dvh flex-col bg-gradient-to-b from-moon-bg to-moon-bg-end">
-    <div class="flex flex-1 flex-col px-6 pt-24">
+    <div class="flex flex-1 flex-col px-6 pt-20">
       <h1 class="text-left text-2xl font-semibold text-moon-ink">
         โดยปกติประจำเดือนของคุณ<br>มีระยะเวลาเท่าไหร่ ?
       </h1>

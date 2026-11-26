@@ -60,17 +60,17 @@ async function next() {
     <button
       v-if="isEdit"
       type="button"
-      class="absolute left-6 top-14 z-20 text-base font-medium text-moon-muted transition-opacity duration-100 active:opacity-50"
+      class="absolute left-6 top-11 z-20 text-base font-medium text-moon-muted transition-opacity duration-100 active:opacity-50"
       @click="navigateTo(PROFILE_PAGE)"
     >
       ยกเลิก
     </button>
 
-    <div class="flex flex-1 flex-col px-6 pt-24">
+    <div class="flex flex-1 flex-col px-6 pt-20">
       <h1 class="text-left text-2xl font-semibold text-moon-ink">
         โปรดบันทึกวันเกิดของคุณ
       </h1>
-      <p class="mt-0.5 text-center text-base font-normal text-moon-muted">
+      <p class="mt-0.5 text-left text-base font-normal text-moon-muted">
         วัน / เดือน / ปี เกิดของคุณ
       </p>
     </div>
