@@ -7,6 +7,7 @@
 import { getAuthedSupabaseClient } from '~/utils/supabase-authed-client'
 import { writeProfileId } from '~/utils/page-cache'
 import { painLevelLabel } from '~/utils/guide-picker'
+import { exportSummaryPdf, DOC_WIDTH_PX } from '~/utils/export-summary-pdf'
 import type { PeriodRow } from '~/utils/period-prediction'
 import {
   buildCycleOptions,
@@ -55,6 +56,14 @@ const shownNotes = computed(() => {
   const all = details.value?.notes ?? []
   return notesExpanded.value ? all : all.slice(0, NOTES_PREVIEW)
 })
+// เดือนนี้ "สรุปครบ" แล้วหรือยัง = จบรอบแล้ว (กดบอกวันหมดแล้ว หรือมีรอบถัดไปแล้ว) และมีข้อมูลอย่างน้อยหนึ่งอย่าง
+// ยังไม่ครบ (ยังไม่หมด / ยังไม่มีบันทึก) = โชว์แค่ส่วนภาพรวมความปวด (กราฟเปล่าหรือเท่าที่มี) ไม่โชว์ส่วนสรุปอื่นและไม่ให้ส่งออก PDF
+const hasAnyData = computed(() => {
+  const d = details.value
+  const points = primary.value ? (painByKey.value[primary.value.key] ?? []) : []
+  return points.length > 0 || (!!d && (d.guideTotal.total > 0 || d.snackTotal.total > 0 || d.extras.length > 0 || d.notes.length > 0))
+})
+const isComplete = computed(() => !!primary.value?.finished && hasAnyData.value)
 const subtitle = computed(() => primary.value ? `ของเดือน ${primary.value.fullLabel}` : '')
 
 // ---------- ดึงข้อมูล ----------
@@ -139,17 +148,25 @@ function retry() {
 }
 
 // ---------- ส่งออก PDF ----------
-// ไม่ใช้ library: เอกสาร A4 (MonthlySummaryDocument) ซ่อนอยู่ในหน้า พอกดปุ่มก็เรียกหน้าต่างพิมพ์ของเบราว์เซอร์
-// (CSS @media print ด้านล่างจะซ่อนหน้าจอปกติ เหลือแต่เอกสาร) ผู้ใช้เลือก "บันทึกเป็น PDF" เอง
-// ตั้งชื่อหน้าเว็บชั่วคราวให้เป็นชื่อไฟล์ PDF ที่ได้ แล้วคืนค่าเดิมหลังพิมพ์เสร็จ
+// กดแล้วจับภาพเอกสาร A4 (MonthlySummaryDocument ที่วางไว้นอกจอ) แล้วดาวน์โหลดไฟล์ .pdf ทันที ไม่เปิดหน้าต่างพิมพ์
+// ส่งออกเดือนแรกที่เลือก (primary) เสมอ ไม่ถามเดือนซ้ำ / รายละเอียดการจับภาพและแบ่งหน้าอยู่ใน ~/utils/export-summary-pdf.ts
 const exportLabel = computed(() => primary.value ? `ส่งออกของเดือน ${primary.value.fullLabel}` : '')
+const docWrap = ref<HTMLElement | null>(null)
+const isExporting = ref(false)
+const exportError = ref('')
 
-function exportPdf() {
-  if (!primary.value || !details.value) return
-  const oldTitle = document.title
-  document.title = `สรุปผลประจำเดือน ${primary.value.fullLabel}`
-  window.addEventListener('afterprint', () => { document.title = oldTitle }, { once: true })
-  window.print()
+async function exportPdf() {
+  const article = docWrap.value?.querySelector('article')
+  if (!primary.value || !isComplete.value || !(article instanceof HTMLElement) || isExporting.value) return
+  isExporting.value = true
+  exportError.value = ''
+  try {
+    await exportSummaryPdf(article, `สรุปผลประจำเดือน-${primary.value.fullLabel.replace(/\s+/g, '-')}.pdf`)
+  } catch {
+    exportError.value = 'ส่งออก PDF ไม่สำเร็จ ลองใหม่อีกครั้งนะ'
+  } finally {
+    isExporting.value = false
+  }
 }
 
 function goBack() {
@@ -258,7 +275,7 @@ function goBack() {
         <button type="button" class="ml-1 underline" @click="retry">ลองอีกครั้ง</button>
       </p>
 
-      <template v-if="details">
+      <template v-if="details && isComplete">
         <!-- ผลหลังทำตามคู่มือและของว่าง -->
         <section class="mt-6 flex flex-col gap-3">
           <h2 class="text-lg">ผลที่คุณบันทึกหลังทำตามคู่มือและของว่าง</h2>
@@ -402,18 +419,30 @@ function goBack() {
           </button>
         </section>
       </template>
+      <div v-else-if="details" class="mt-4 rounded-2xl bg-moon-card p-4 text-center shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
+        <p class="text-sm font-medium">
+          {{ primary?.finished ? 'เดือนนี้ยังไม่มีบันทึก' : 'เดือนนี้ยังไม่จบรอบ' }}
+        </p>
+        <p class="mt-1 text-xs leading-[18px] text-moon-muted">
+          {{ primary?.finished
+            ? 'ยังไม่มีข้อมูลให้สรุป ลองเลือกเดือนที่เคยบันทึกไว้จากปุ่ม "ปฏิทิน"'
+            : 'สรุปทั้งหมดจะขึ้นเมื่อคุณบันทึกว่าประจำเดือนหมดแล้ว หรือกดปุ่ม "ปฏิทิน" เพื่อดูเดือนที่ผ่านมา' }}
+        </p>
+      </div>
 
       <!-- ส่งออก PDF: ส่งออกเดือนแรกที่เลือกทันที (ไม่ถามเดือนซ้ำ) -->
-      <div v-if="details && primary" class="mt-6 flex flex-col items-center gap-2">
+      <div v-if="details && primary && isComplete" class="mt-6 flex flex-col items-center gap-2">
         <button
           type="button"
-          class="flex w-full items-center justify-center gap-[10px] rounded-full bg-moon-ink py-4 text-base font-semibold text-moon-on-ink transition active:scale-[0.98]"
+          class="flex w-full items-center justify-center gap-[10px] rounded-full bg-moon-ink py-4 text-base font-semibold text-moon-on-ink transition active:scale-[0.98] disabled:opacity-70"
+          :disabled="isExporting"
           @click="exportPdf"
         >
           <FaIcon name="arrow-up-from-bracket" class="h-4 w-4" />
-          ส่งออกเป็น PDF
+          {{ isExporting ? 'กำลังสร้างไฟล์ PDF…' : 'ส่งออกเป็น PDF' }}
         </button>
         <p class="text-xs text-moon-muted">{{ exportLabel }}</p>
+        <p v-if="exportError" class="text-xs text-moon-muted">{{ exportError }}</p>
       </div>
 
       <!-- คำเตือน -->
@@ -436,8 +465,8 @@ function goBack() {
     <BottomNav active="summary" />
   </div>
 
-  <!-- เอกสาร A4 สำหรับพิมพ์/ส่งออก PDF: ซ่อนบนจอ โชว์เฉพาะตอนพิมพ์ -->
-  <div v-if="primary && details" class="summary-print">
+  <!-- เอกสาร A4 สำหรับส่งออก PDF: วางนอกจอ (ไม่ใช่ display:none เพราะต้องให้เบราว์เซอร์วาดจริงเพื่อจับภาพ) ความกว้างตาม A4 -->
+  <div v-if="primary && details && isComplete" ref="docWrap" class="summary-export" :style="{ width: `${DOC_WIDTH_PX}px` }" aria-hidden="true">
     <MonthlySummaryDocument
       :profile="docProfile"
       :cycle="primary"
@@ -448,43 +477,15 @@ function goBack() {
   </div>
 </template>
 
-<!-- สไตล์ตอนพิมพ์ (ไม่ scoped เพราะต้องคุมทั้งหน้า): ซ่อนหน้าจอปกติ แสดงเฉพาะเอกสาร A4 และบังคับให้พิมพ์สีพื้นหลังออกมาด้วย -->
+<!-- เอกสารส่งออกอยู่นอกจอ มองไม่เห็นและกดไม่ได้ (ไม่ scoped เพราะอยู่นอกกล่องหลักของหน้า) -->
 <style>
-.summary-print { display: none; }
-@media print {
-  /* กระดาษ A4 แนวตั้ง ขอบ 10mm ทุกด้าน: ความกว้างเอกสารปล่อยให้เต็มพื้นที่พิมพ์จริง (ไม่ตั้งเป็นตัวเลขคงที่) กันล้นขอบขวา */
-  @page { size: A4 portrait; margin: 10mm; }
-  /* ล้างระยะขอบ/ช่องไฟ/ความกว้างสูงสุด/การจัดกึ่งกลางของโครงหน้าหลัก ไม่ให้ดันเอกสารเอียง */
-  html, body, #__nuxt {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    height: auto !important;
-    display: block !important;
-    background: #fff !important;
-    overflow: visible !important;
-  }
-  .summary-screen { display: none !important; }
-  .summary-print {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-  .summary-print > article {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box;
-    margin: 0;
-    box-shadow: none;
-  }
-  .summary-print, .summary-print * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+.summary-export {
+  min-width: 794px; /* ล็อกความกว้าง A4 ไม่ให้หดตามหน้าจอ */
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  z-index: -1;
+  background: #fff;
+  pointer-events: none;
 }
 </style>

@@ -28,6 +28,7 @@ export interface CycleOption {
   cycleEnd: string // วันสุดท้ายของ "ทั้งรอบ" = วันก่อนรอบถัดไปเริ่ม (รอบล่าสุด = วันนี้) ใช้กับอาการเพิ่มเติมจากหน้าบันทึก
   length: number // จำนวนวันที่มีประจำเดือน (นับวันเริ่มเป็นวันที่ 1)
   ended: boolean // ผู้ใช้กดบอกวันหมดแล้วหรือยัง
+  finished: boolean // รอบนี้จบแล้ว = กดบอกวันหมดแล้ว หรือรอบถัดไปเริ่มไปแล้ว (รอบเก่าที่ลืมกดหมดก็นับว่าจบ)
   chipLabel: string // เช่น "ก.ย. 2569"
   fullLabel: string // เช่น "กันยายน 2569"
   rangeText: string // ช่วงที่มีประจำเดือน เช่น "3–7 ต.ค."
@@ -60,6 +61,7 @@ export function buildCycleOptions(rows: PeriodRow[], periodDays: number, today: 
         cycleEnd: getLocalDateString(cycleEnd),
         length: Math.max(1, daysBetween(start, end) + 1),
         ended: !!row.confirmed_end_date,
+        finished: !!row.confirmed_end_date || !!next,
         chipLabel: `${SHORT_THAI_MONTHS[start.getMonth()]} ${yearBE}`,
         fullLabel: `${THAI_MONTHS[start.getMonth()]} ${yearBE}`,
         rangeText: rangeTextOf(start, end),
@@ -69,9 +71,9 @@ export function buildCycleOptions(rows: PeriodRow[], periodDays: number, today: 
     .sort((a, b) => b.start.localeCompare(a.start))
 }
 
-// เดือนที่แสดงเมื่อผู้ใช้ยังไม่เลือก: รอบล่าสุดที่กดวันหมดแล้ว (ไม่มีเลย = รอบล่าสุด)
+// เดือนที่แสดงเมื่อผู้ใช้ยังไม่เลือก: รอบปัจจุบัน = รอบล่าสุดที่บันทึกไว้ (ถ้ายังไม่จบรอบ หน้าจะโชว์แค่กราฟความปวด ดูใน summary.vue)
 export function defaultCycleKeys(options: CycleOption[]): string[] {
-  const latest = options.find(o => o.ended) ?? options[0]
+  const latest = options[0]
   return latest ? [latest.key] : []
 }
 

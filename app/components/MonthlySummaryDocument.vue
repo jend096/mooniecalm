@@ -69,7 +69,7 @@ const cycleNote = computed(() => `นับตลอดทั้งรอบ ${p
 </script>
 
 <template>
-  <!-- ความกว้างเต็มพื้นที่พิมพ์ของกระดาษ A4 (กว้างจริงถูกกำหนดโดย @page ใน summary.vue ไม่ตั้งเป็นพิกเซลคงที่)
+  <!-- เอกสาร A4 ที่ใช้จับภาพส่งออก PDF (กว้าง 794px ตั้งโดยหน้า summary.vue)
        จัดแบบกระชับ: ส่วนที่วางคู่กันได้อยู่ 2 คอลัมน์ เพื่อให้จบในประมาณ 1–2 หน้า A4 -->
   <article class="doc box-border w-full max-w-full bg-moon-card text-moon-ink">
     <div class="flex h-[8px]">
@@ -81,12 +81,12 @@ const cycleNote = computed(() => `นับตลอดทั้งรอบ ${p
     <div class="doc-body">
       <!-- หัวเอกสาร -->
       <header class="doc-block flex items-start justify-between gap-4">
-        <div class="flex min-w-0 flex-col gap-[2px]">
+        <div class="flex min-w-0 flex-col gap-[2px] whitespace-nowrap">
           <p class="text-[11px] font-semibold leading-4 text-moon-period">MOONIECALM</p>
           <p class="text-[26px] font-semibold leading-[34px]">สรุปผลประจำเดือน</p>
           <p class="text-[11px] leading-4 text-moon-muted">ของเดือน {{ cycle.fullLabel }} · รอบวันที่ {{ cycle.rangeText }}</p>
         </div>
-        <div class="flex shrink-0 flex-col items-end gap-[2px] text-right text-[11px] leading-4">
+        <div class="flex shrink-0 flex-col items-end gap-[2px] whitespace-nowrap text-right text-[11px] leading-4">
           <p class="text-moon-muted">ออกเอกสารเมื่อ</p>
           <p class="font-semibold">{{ issuedText }}</p>
         </div>
@@ -232,7 +232,7 @@ const cycleNote = computed(() => `นับตลอดทั้งรอบ ${p
       </section>
 
       <!-- คำเตือน -->
-      <div class="doc-block flex items-start gap-2 rounded-[12px] bg-moon-cream-soft p-3">
+      <div class="doc-block flex items-start gap-2 rounded-[12px] bg-moon-cream-soft px-3 py-2">
         <span class="mt-[5px] h-[7px] w-[7px] shrink-0 rounded-full bg-moon-coral" />
         <p class="text-[11px] leading-4 text-moon-muted">
           ตัวเลขทั้งหมดสรุปจากที่คุณกดบันทึกเอง ใช้ดูแนวโน้มของตัวเองเท่านั้น ไม่ใช่ผลการรักษาหรือคำวินิจฉัยทางการแพทย์ หากปวดมากผิดปกติควรปรึกษาแพทย์
@@ -243,26 +243,26 @@ const cycleNote = computed(() => `นับตลอดทั้งรอบ ${p
 </template>
 
 <style scoped>
-/* เอกสารนี้ใช้เฉพาะตอนพิมพ์ จึงตั้งขนาดแบบกระชับสำหรับ A4 โดยตรง (ตัวหนังสือ 11px)
+/* เอกสารนี้ใช้เฉพาะตอนส่งออก PDF จึงตั้งขนาดแบบกระชับสำหรับ A4 โดยตรง (ตัวหนังสือ 11px)
    กันหัวข้อค้างท้ายหน้า: หัวข้อ+เส้น (.doc-head) ติดกับแถวแรกเสมอ / แถวและบล็อกเล็กไม่ถูกตัดคร่อมหน้า */
-.doc { font-size: 11px; line-height: 16px; }
-.doc-body { box-sizing: border-box; width: 100%; padding: 16px 28px 28px; display: block; }
-.doc-block { margin-bottom: 18px; }
-.doc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 18px; align-items: start; break-inside: avoid; }
+.doc { min-width: 794px; font-size: 11px; line-height: 16px; }
+.doc-body { box-sizing: border-box; width: 100%; padding: 14px 28px 18px; display: block; }
+.doc-block { margin-bottom: 12px; }
+.doc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 12px; align-items: start; break-inside: avoid; }
 .doc-section { display: block; min-width: 0; }
 .doc-head { break-after: avoid; break-inside: avoid; margin-bottom: 4px; }
 .doc-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0 7px; break-after: avoid; }
 .doc-heading span { width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; }
-.doc-heading h2 { font-size: 15px; line-height: 22px; font-weight: 600; break-after: avoid; }
-.doc-heading small { flex-basis: 100%; font-size: 10px; line-height: 14px; color: var(--color-muted); }
-.doc-rule { height: 2px; margin-top: 6px; background: var(--color-pink); }
-.doc-row { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--color-pink-soft); break-inside: avoid; }
+.doc-heading h2 { font-size: 15px; line-height: 22px; font-weight: 600; white-space: nowrap; break-after: avoid; }
+.doc-heading small { flex-basis: 100%; font-size: 10px; line-height: 14px; white-space: nowrap; color: var(--color-muted); }
+.doc-rule { height: 2px; margin-top: 4px; background: var(--color-pink); }
+.doc-row { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--color-pink-soft); break-inside: avoid; }
 .doc-row > :last-child { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .doc-row--stack { flex-direction: column; gap: 3px; }
 .doc-label { width: 112px; flex-shrink: 0; color: var(--color-muted); }
 .doc-row--wide .doc-label { width: 150px; }
 .doc-row--stack .doc-label { width: auto; }
-.doc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--color-pink-soft); break-inside: avoid; }
+.doc-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--color-pink-soft); break-inside: avoid; }
 .doc-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 3px 9px; border-radius: 9999px; white-space: nowrap; }
 .doc-item > .doc-chip { flex-shrink: 0; margin-left: auto; }
 .doc-check { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 9px; background: var(--color-period-day); color: var(--color-on-ink); }
