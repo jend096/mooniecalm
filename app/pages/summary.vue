@@ -29,9 +29,14 @@ const cycles = ref<CycleOption[]>([])
 const selectedKeys = ref<string[]>([])
 const painByKey = ref<Record<string, PainPoint[]>>({})
 const details = ref<CycleDetails | null>(null)
+// ข้อมูลส่วนตัวไว้ใส่ในเอกสาร PDF
+const docProfile = ref<{ nickname: string | null, birthDate: string | null, weightKg: number | null, heightCm: number | null } | null>(null)
 const pickerOpen = ref(false)
 const NOTES_PREVIEW = 3
 const notesExpanded = ref(false)
+// กดปุ่ม "ดูรายละเอียด" ของส่วนคู่มือ / ของว่าง (เปลี่ยนเดือนแล้วพับกลับ)
+const guideDetailOpen = ref(false)
+const snackDetailOpen = ref(false)
 let loadToken = 0
 
 const selectedCycles = computed(() => cycles.value.filter(c => selectedKeys.value.includes(c.key)))
@@ -78,6 +83,8 @@ function applySelection(keys: string[]) {
   selectedKeys.value = keys
   details.value = null
   notesExpanded.value = false
+  guideDetailOpen.value = false
+  snackDetailOpen.value = false
   void loadSelection()
 }
 
@@ -93,12 +100,18 @@ onMounted(async () => {
     const authed = await getAuthedSupabaseClient()
     const { data: profile } = await authed
       .from('user_profiles')
-      .select('id, period_duration_days')
+      .select('id, period_duration_days, nickname, birth_date, weight_kg, height_cm')
       .eq('auth_user_id', authUserId)
       .maybeSingle()
     if (!profile) return
     writeProfileId(authUserId, profile.id as number)
     profileId.value = profile.id as number
+    docProfile.value = {
+      nickname: (profile.nickname as string | null) ?? null,
+      birthDate: (profile.birth_date as string | null) ?? null,
+      weightKg: (profile.weight_kg as number | null) ?? null,
+      heightCm: (profile.height_cm as number | null) ?? null
+    }
 
     const { data, error } = await authed
       .from('period_cycles')
@@ -125,13 +138,28 @@ function retry() {
   void loadSelection()
 }
 
+// ---------- ส่งออก PDF ----------
+// ไม่ใช้ library: เอกสาร A4 (MonthlySummaryDocument) ซ่อนอยู่ในหน้า พอกดปุ่มก็เรียกหน้าต่างพิมพ์ของเบราว์เซอร์
+// (CSS @media print ด้านล่างจะซ่อนหน้าจอปกติ เหลือแต่เอกสาร) ผู้ใช้เลือก "บันทึกเป็น PDF" เอง
+// ตั้งชื่อหน้าเว็บชั่วคราวให้เป็นชื่อไฟล์ PDF ที่ได้ แล้วคืนค่าเดิมหลังพิมพ์เสร็จ
+const exportLabel = computed(() => primary.value ? `ส่งออกของเดือน ${primary.value.fullLabel}` : '')
+
+function exportPdf() {
+  if (!primary.value || !details.value) return
+  const oldTitle = document.title
+  document.title = `สรุปผลประจำเดือน ${primary.value.fullLabel}`
+  window.addEventListener('afterprint', () => { document.title = oldTitle }, { once: true })
+  window.print()
+}
+
 function goBack() {
   navigateTo('/home')
 }
 </script>
 
 <template>
-  <div class="relative flex min-h-dvh flex-col bg-gradient-to-b from-moon-bg to-moon-bg-end px-6 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-16 text-moon-ink">
+  <div>
+  <div class="summary-screen relative flex min-h-dvh flex-col bg-gradient-to-b from-moon-bg to-moon-bg-end px-6 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-16 text-moon-ink">
     <!-- ปุ่มย้อนกลับ -->
     <button
       type="button"
@@ -260,16 +288,38 @@ function goBack() {
 
         <!-- คู่มือที่เลือกทั้งหมด -->
         <section class="mt-6 flex flex-col gap-3">
-          <h2 class="text-lg">คู่มือที่เลือกทั้งหมด ({{ details.guideTotal.total }} ครั้ง)</h2>
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-lg">คู่มือที่เลือกทั้งหมด ({{ details.guideTotal.total }} ครั้ง)</h2>
+            <button
+              v-if="details.guides.length"
+              type="button"
+              class="flex shrink-0 items-center gap-[6px] rounded-full bg-moon-card px-3 py-[6px] text-xs font-medium shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition active:scale-95"
+              :aria-expanded="guideDetailOpen"
+              @click="guideDetailOpen = !guideDetailOpen"
+            >
+              {{ guideDetailOpen ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด' }}
+              <FaIcon name="chevron-down" class="h-[10px] w-[10px] transition-transform" :class="guideDetailOpen ? 'rotate-180' : ''" />
+            </button>
+          </div>
           <div class="flex flex-col gap-2 rounded-card bg-moon-cream-soft p-4">
             <p v-if="!details.guides.length" class="py-2 text-center text-xs text-moon-muted">ยังไม่มีคู่มือที่ทำในเดือนนี้</p>
-            <div v-for="g in details.guides" :key="g.id" class="flex items-center gap-3 rounded-2xl bg-moon-card p-3">
-              <PercentRing :percent="g.percent" :size="48" :stroke="5" color="var(--color-period-day)" track="var(--color-pink-soft)">
-                <span class="text-xxs font-semibold">{{ g.percent }}%</span>
-              </PercentRing>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium leading-[18px]">{{ g.name }}</p>
-                <p class="text-xs leading-4 text-moon-muted">ทำ {{ g.total }} ครั้ง · รู้สึกดีขึ้น {{ g.felt }} ครั้ง</p>
+            <div v-for="g in details.guides" :key="g.id" class="rounded-2xl bg-moon-card p-3">
+              <div class="flex items-center gap-3">
+                <PercentRing :percent="g.percent" :size="48" :stroke="5" color="var(--color-period-day)" track="var(--color-pink-soft)">
+                  <span class="text-xxs font-semibold">{{ g.percent }}%</span>
+                </PercentRing>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium leading-[18px]">{{ g.name }}</p>
+                  <p class="text-xs leading-4 text-moon-muted">ทำ {{ g.total }} ครั้ง · รู้สึกดีขึ้น {{ g.felt }} ครั้ง</p>
+                </div>
+              </div>
+              <div v-if="guideDetailOpen" class="mt-3 border-t border-moon-pink-soft pt-3">
+                <p v-if="g.category" class="text-xxs text-moon-muted">หมวด: <span class="rounded-full bg-moon-pink-soft px-2 py-[2px] text-moon-ink">{{ g.category }}</span></p>
+                <ul class="mt-2 flex flex-wrap gap-2">
+                  <li v-for="(it, i) in g.items" :key="i" class="rounded-full bg-moon-chip px-3 py-1 text-xs">
+                    {{ it.label }}<template v-if="it.felt"> · รู้สึกดีขึ้น</template>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
@@ -277,17 +327,37 @@ function goBack() {
 
         <!-- ของว่างที่เลือกทั้งหมด -->
         <section class="mt-6 flex flex-col gap-3">
-          <h2 class="text-lg">ของว่างที่เลือกทั้งหมด ({{ details.snackTotal.total }} เมนู)</h2>
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-lg">ของว่างที่เลือกทั้งหมด ({{ details.snackTotal.total }} เมนู)</h2>
+            <button
+              v-if="details.snackCategories.length"
+              type="button"
+              class="flex shrink-0 items-center gap-[6px] rounded-full bg-moon-card px-3 py-[6px] text-xs font-medium shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition active:scale-95"
+              :aria-expanded="snackDetailOpen"
+              @click="snackDetailOpen = !snackDetailOpen"
+            >
+              {{ snackDetailOpen ? 'ซ่อนรายละเอียด' : 'ดูรายละเอียด' }}
+              <FaIcon name="chevron-down" class="h-[10px] w-[10px] transition-transform" :class="snackDetailOpen ? 'rotate-180' : ''" />
+            </button>
+          </div>
           <div class="flex flex-col gap-2 rounded-card bg-moon-lavender-soft p-4">
             <p v-if="!details.snackCategories.length" class="py-2 text-center text-xs text-moon-muted">ยังไม่มีของว่างที่เลือกในเดือนนี้</p>
-            <div v-for="c in details.snackCategories" :key="c.id" class="flex items-center gap-3 rounded-2xl bg-moon-card p-3">
-              <PercentRing :percent="c.percent" :size="48" :stroke="5" color="var(--color-lavender)" track="var(--color-lavender-soft)">
-                <span class="text-xxs font-semibold">{{ c.percent }}%</span>
-              </PercentRing>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium leading-[18px]">{{ c.name }}</p>
-                <p class="text-xs leading-4 text-moon-muted">เลือก {{ c.total }} เมนู · รู้สึกดีขึ้น {{ c.felt }} เมนู</p>
+            <div v-for="c in details.snackCategories" :key="c.id" class="rounded-2xl bg-moon-card p-3">
+              <div class="flex items-center gap-3">
+                <PercentRing :percent="c.percent" :size="48" :stroke="5" color="var(--color-lavender)" track="var(--color-lavender-soft)">
+                  <span class="text-xxs font-semibold">{{ c.percent }}%</span>
+                </PercentRing>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium leading-[18px]">{{ c.name }}</p>
+                  <p class="text-xs leading-4 text-moon-muted">เลือก {{ c.total }} เมนู · รู้สึกดีขึ้น {{ c.felt }} เมนู</p>
+                </div>
               </div>
+              <ul v-if="snackDetailOpen" class="mt-3 flex flex-col gap-1 border-t border-moon-lavender-soft pt-3">
+                <li v-for="(it, i) in c.items" :key="i" class="flex items-center justify-between gap-3 text-xs">
+                  <span class="min-w-0 truncate">{{ it.label }}</span>
+                  <span class="shrink-0 text-moon-muted">เลือก {{ it.total }} · รู้สึกดีขึ้น {{ it.felt }}</span>
+                </li>
+              </ul>
             </div>
           </div>
         </section>
@@ -333,6 +403,19 @@ function goBack() {
         </section>
       </template>
 
+      <!-- ส่งออก PDF: ส่งออกเดือนแรกที่เลือกทันที (ไม่ถามเดือนซ้ำ) -->
+      <div v-if="details && primary" class="mt-6 flex flex-col items-center gap-2">
+        <button
+          type="button"
+          class="flex w-full items-center justify-center gap-[10px] rounded-full bg-moon-ink py-4 text-base font-semibold text-moon-on-ink transition active:scale-[0.98]"
+          @click="exportPdf"
+        >
+          <FaIcon name="arrow-up-from-bracket" class="h-4 w-4" />
+          ส่งออกเป็น PDF
+        </button>
+        <p class="text-xs text-moon-muted">{{ exportLabel }}</p>
+      </div>
+
       <!-- คำเตือน -->
       <div class="mt-6 flex items-start gap-2 rounded-2xl bg-moon-card p-4">
         <span class="mt-[5px] h-2 w-2 shrink-0 rounded-full bg-moon-period" />
@@ -352,4 +435,56 @@ function goBack() {
 
     <BottomNav active="summary" />
   </div>
+
+  <!-- เอกสาร A4 สำหรับพิมพ์/ส่งออก PDF: ซ่อนบนจอ โชว์เฉพาะตอนพิมพ์ -->
+  <div v-if="primary && details" class="summary-print">
+    <MonthlySummaryDocument
+      :profile="docProfile"
+      :cycle="primary"
+      :points="painByKey[primary.key] ?? []"
+      :details="details"
+    />
+  </div>
+  </div>
 </template>
+
+<!-- สไตล์ตอนพิมพ์ (ไม่ scoped เพราะต้องคุมทั้งหน้า): ซ่อนหน้าจอปกติ แสดงเฉพาะเอกสาร A4 และบังคับให้พิมพ์สีพื้นหลังออกมาด้วย -->
+<style>
+.summary-print { display: none; }
+@media print {
+  /* กระดาษ A4 แนวตั้ง ขอบ 10mm ทุกด้าน: ความกว้างเอกสารปล่อยให้เต็มพื้นที่พิมพ์จริง (ไม่ตั้งเป็นตัวเลขคงที่) กันล้นขอบขวา */
+  @page { size: A4 portrait; margin: 10mm; }
+  /* ล้างระยะขอบ/ช่องไฟ/ความกว้างสูงสุด/การจัดกึ่งกลางของโครงหน้าหลัก ไม่ให้ดันเอกสารเอียง */
+  html, body, #__nuxt {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    display: block !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+  .summary-screen { display: none !important; }
+  .summary-print {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  .summary-print > article {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    margin: 0;
+    box-shadow: none;
+  }
+  .summary-print, .summary-print * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>

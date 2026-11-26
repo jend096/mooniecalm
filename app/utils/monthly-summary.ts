@@ -30,7 +30,8 @@ export interface CycleOption {
   ended: boolean // ผู้ใช้กดบอกวันหมดแล้วหรือยัง
   chipLabel: string // เช่น "ก.ย. 2569"
   fullLabel: string // เช่น "กันยายน 2569"
-  rangeText: string // เช่น "3–7 ต.ค."
+  rangeText: string // ช่วงที่มีประจำเดือน เช่น "3–7 ต.ค."
+  cycleRangeText: string // ช่วงทั้งรอบ เช่น "3 ต.ค.–1 พ.ย." (ใช้กำกับส่วนที่นับตลอดทั้งรอบใน PDF)
 }
 
 function rangeTextOf(start: Date, end: Date): string {
@@ -61,7 +62,8 @@ export function buildCycleOptions(rows: PeriodRow[], periodDays: number, today: 
         ended: !!row.confirmed_end_date,
         chipLabel: `${SHORT_THAI_MONTHS[start.getMonth()]} ${yearBE}`,
         fullLabel: `${THAI_MONTHS[start.getMonth()]} ${yearBE}`,
-        rangeText: rangeTextOf(start, end)
+        rangeText: rangeTextOf(start, end),
+        cycleRangeText: rangeTextOf(start, cycleEnd)
       }
     })
     .sort((a, b) => b.start.localeCompare(a.start))
@@ -136,9 +138,31 @@ export async function loadPainByCycle(profileId: number, cycles: CycleOption[]):
   return result
 }
 
+// 1 รายการย่อยตอนกด "ดูรายละเอียด": ของว่าง = ชื่อเมนู / คู่มือ = วันที่ที่ทำ
+export interface UsageItem {
+  label: string
+  total: number
+  felt: number
+}
+
+// ป้ายหมวดคู่มือ (รหัสในฐานข้อมูล -> ข้อความที่โชว์) ไม่รู้จัก = ไม่โชว์ป้าย
+const GUIDE_CATEGORY_LABEL: Record<string, string> = {
+  heat: 'ประคบร้อน',
+  breathing: 'หายใจ',
+  acupressure: 'กดจุด',
+  massage: 'นวด'
+}
+function guideCategoryLabel(code: string | undefined): string | undefined {
+  if (!code) return undefined
+  if (code.startsWith('stretch')) return 'ยืดเหยียด'
+  return GUIDE_CATEGORY_LABEL[code]
+}
+
 export interface UsageRow {
   id: string
   name: string
+  category?: string // หมวดของคู่มือ (เฉพาะแถวคู่มือ)
+  items: UsageItem[] // รายการย่อยไว้โชว์ตอนกดดูรายละเอียด
   total: number // ทำ/เลือกไปกี่ครั้ง
   felt: number // รู้สึกดีขึ้นกี่ครั้ง
   percent: number
@@ -182,10 +206,10 @@ function countChoices(rows: Record<string, unknown>[], field: string, options: E
 export async function loadCycleDetails(profileId: number, cycle: CycleOption): Promise<CycleDetails> {
   const authed = await getAuthedSupabaseClient()
   const [guideLogs, guideRefs, snackLogs, snackRefs, bodyLogs, symptomLogs, symptomRefs] = await Promise.all([
-    authed.from('guide_logs').select('guide_id, done_at, felt_better').eq('user_id', profileId).gte('log_date', cycle.start).lte('log_date', cycle.end),
-    authed.from('pain_relief_guides').select('id, title'),
+    authed.from('guide_logs').select('guide_id, log_date, done_at, felt_better').eq('user_id', profileId).gte('log_date', cycle.start).lte('log_date', cycle.end),
+    authed.from('pain_relief_guides').select('id, title, category'),
     authed.from('snack_logs').select('snack_id, felt_better').eq('user_id', profileId).gte('log_date', cycle.start).lte('log_date', cycle.end),
-    authed.from('snack_items').select('id, category'),
+    authed.from('snack_items').select('id, name, category'),
     authed.from('daily_body_logs').select('log_date, flow_amount, flow_color, discharge_color, mood, medication_count, notes').eq('user_id', profileId).gte('log_date', cycle.start).lte('log_date', cycle.cycleEnd),
     authed.from('symptom_logs').select('symptom_id').eq('user_id', profileId).gte('log_date', cycle.start).lte('log_date', cycle.cycleEnd),
     authed.from('symptom_types').select('id, label')
@@ -195,34 +219,51 @@ export async function loadCycleDetails(profileId: number, cycle: CycleOption): P
   }
 
   // คู่มือ: รวมเป็นรายการต่อคู่มือ เรียงทำบ่อยสุดก่อน
-  const guideTitle = new Map((guideRefs.data ?? []).map(g => [g.id as number, g.title as string]))
-  const guideMap = new Map<number, { total: number, felt: number }>()
-  for (const row of guideLogs.data ?? []) {
-    if (!row.done_at) continue
-    const entry = guideMap.get(row.guide_id as number) ?? { total: 0, felt: 0 }
+  const guideRef = new Map((guideRefs.data ?? []).map(g => [g.id as number, g as { title: string, category: string }]))
+  const guideMap = new Map<number, { total: number, felt: number, items: UsageItem[] }>()
+  const dateText = (iso: string) => {
+    const d = parseLocalDate(iso)
+    return `${d.getDate()} ${SHORT_THAI_MONTHS[d.getMonth()]}`
+  }
+  const doneLogs = [...(guideLogs.data ?? [])].filter(r => r.done_at).sort((a, b) => String(a.log_date).localeCompare(String(b.log_date)))
+  for (const row of doneLogs) {
+    const entry = guideMap.get(row.guide_id as number) ?? { total: 0, felt: 0, items: [] }
     entry.total++
     if (row.felt_better === true) entry.felt++
+    entry.items.push({ label: dateText(row.log_date as string), total: 1, felt: row.felt_better === true ? 1 : 0 })
     guideMap.set(row.guide_id as number, entry)
   }
   const guides: UsageRow[] = [...guideMap.entries()]
-    .map(([id, v]) => ({ id: String(id), name: guideTitle.get(id) ?? 'คู่มือ', total: v.total, felt: v.felt, percent: percentOf(v.felt, v.total) }))
+    .map(([id, v]) => ({
+      id: String(id),
+      name: guideRef.get(id)?.title ?? 'คู่มือ',
+      category: guideCategoryLabel(guideRef.get(id)?.category),
+      items: v.items,
+      total: v.total,
+      felt: v.felt,
+      percent: percentOf(v.felt, v.total)
+    }))
     .sort((a, b) => b.total - a.total || b.percent - a.percent)
   const guideSum = guides.reduce((s, g) => ({ total: s.total + g.total, felt: s.felt + g.felt }), { total: 0, felt: 0 })
 
   // ของว่าง: รวมเป็นรายการต่อหมวด
-  const snackCategory = new Map((snackRefs.data ?? []).map(s => [s.id as number, s.category as string]))
-  const catMap = new Map<string, { total: number, felt: number }>()
+  const snackRef = new Map((snackRefs.data ?? []).map(x => [x.id as number, x as { name: string, category: string }]))
+  const catMap = new Map<string, { total: number, felt: number, menus: Map<number, UsageItem> }>()
   for (const row of snackLogs.data ?? []) {
-    const cat = snackCategory.get(row.snack_id as number)
-    if (!cat) continue
-    const entry = catMap.get(cat) ?? { total: 0, felt: 0 }
+    const ref = snackRef.get(row.snack_id as number)
+    if (!ref) continue
+    const entry = catMap.get(ref.category) ?? { total: 0, felt: 0, menus: new Map() }
     entry.total++
     if (row.felt_better === true) entry.felt++
-    catMap.set(cat, entry)
+    const menu = entry.menus.get(row.snack_id as number) ?? { label: ref.name, total: 0, felt: 0 }
+    menu.total++
+    if (row.felt_better === true) menu.felt++
+    entry.menus.set(row.snack_id as number, menu)
+    catMap.set(ref.category, entry)
   }
   const labels = SNACK_CATEGORY_LABEL as Record<string, string>
   const snackCategories: UsageRow[] = [...catMap.entries()]
-    .map(([cat, v]) => ({ id: cat, name: `หมวด${labels[cat] ?? cat}`, total: v.total, felt: v.felt, percent: percentOf(v.felt, v.total) }))
+    .map(([cat, v]) => ({ id: cat, name: `หมวด${labels[cat] ?? cat}`, items: [...v.menus.values()].sort((a, b) => b.total - a.total), total: v.total, felt: v.felt, percent: percentOf(v.felt, v.total) }))
     .sort((a, b) => b.total - a.total || b.percent - a.percent)
   const snackSum = snackCategories.reduce((s, c) => ({ total: s.total + c.total, felt: s.felt + c.felt }), { total: 0, felt: 0 })
 

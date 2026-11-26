@@ -44,14 +44,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-dvh justify-center bg-moon-pink-soft">
-    <div class="relative min-h-dvh w-full max-w-[430px] bg-moon-bg shadow-xl">
+  <!-- print: = ตอนสั่งพิมพ์/ส่งออก PDF ปลดกรอบความกว้างแบบมือถือ (430px) ให้หน้ากว้างเต็มกระดาษ -->
+  <div class="flex min-h-dvh justify-center bg-moon-pink-soft print:block print:min-h-0 print:bg-white">
+    <div class="relative min-h-dvh w-full max-w-[430px] bg-moon-bg shadow-xl print:min-h-0 print:max-w-none print:bg-white print:shadow-none">
       <NuxtRouteAnnouncer />
       <NuxtPage />
       <!-- โลโก้รองมุมขวาบนของทุกหน้า (ดูเงื่อนไขในคอมโพเนนต์) -->
       <BrandCorner />
       <!-- delay 0 เพราะรอมาตั้ง SHOW_AFTER_MS แล้ว ไม่ต้องรอซ้ำ -->
-      <LoadingOverlay v-if="navLoading" :delay="0" />
+      <LoadingOverlay v-if="navLoading" :delay="0" class="print:hidden" />
     </div>
   </div>
 </template>

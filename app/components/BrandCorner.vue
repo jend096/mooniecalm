@@ -52,7 +52,7 @@ async function logout() {
   <!-- ไม่มีเมนู = ลายตกแต่งกดไม่ได้ (pointer-events-none) / มีเมนู = กดโลโก้แล้วเปิดกล่องออกจากระบบ -->
   <div
     v-if="visible"
-    class="absolute z-[25]"
+    class="absolute z-[25] print:hidden"
     :class="hasMenu ? '' : 'pointer-events-none'"
     :style="{ top: `${top}px`, right: `${right}px` }"
     :aria-hidden="hasMenu ? undefined : 'true'"
