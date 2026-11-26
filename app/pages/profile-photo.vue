@@ -5,6 +5,10 @@ import { clearPageCache } from '~/utils/page-cache'
 
 const NICKNAME_MAX_LENGTH = 30 // ชื่อยาวสุดกี่ตัวอักษร (กันชื่อยาวจนการ์ดแชร์/หน้าแรกล้น)
 
+// เข้าจากหน้าโปรไฟล์ (?mode=edit) -> บันทึก/ยกเลิกแล้วกลับ /profile, ไม่งั้นกลับหน้าหลักเหมือนเดิม
+const isEdit = useProfileEditMode()
+const backTo = computed(() => (isEdit.value ? PROFILE_PAGE : '/home'))
+
 const picker = ref<{ getCroppedBlob: (size?: number) => Promise<Blob> } | null>(null)
 const hasPhoto = ref(false)
 const saving = ref(false)
@@ -63,7 +67,7 @@ async function save() {
       const blob = await picker.value.getCroppedBlob()
       await uploadProfilePhoto(blob)
     }
-    navigateTo('/home')
+    navigateTo(backTo.value)
   } catch (err) {
     console.error('[profile-photo] upload failed:', err)
     errorMessage.value = err instanceof Error ? err.message : 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง'
@@ -74,7 +78,7 @@ async function save() {
 }
 
 function cancel() {
-  navigateTo('/home')
+  navigateTo(backTo.value)
 }
 </script>
 

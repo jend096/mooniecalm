@@ -675,7 +675,7 @@ function goToCheckin() {
       <div class="flex items-center justify-between gap-3 px-[38px] pt-[59px]">
         <div class="flex min-w-0 items-center gap-[14px]">
           <!-- กดรูปเพื่อไปหน้าเปลี่ยนรูปโปรไฟล์ -->
-          <NuxtLink to="/profile-photo" class="flex-shrink-0" aria-label="เปลี่ยนรูปโปรไฟล์">
+          <NuxtLink to="/profile" class="flex-shrink-0" aria-label="โปรไฟล์ของฉัน">
             <img
               v-if="profileImageUrl"
               :src="profileImageUrl"
