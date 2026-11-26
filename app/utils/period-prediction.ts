@@ -130,9 +130,10 @@ export function getDayKind(
   // 2) เส้นประของรอบเก่า: วันที่ระบบเคยคาดไว้ (เก็บไว้ในแถวนั้น ต่อให้มาจริงคนละวันก็ยังอยู่)
   for (const row of rows) {
     if (!row.predicted_start_date) continue
-    // ถ้าที่คาดไว้ใกล้กับวันที่มาจริง (คลาดไม่เกิน 2 วัน) ไม่ต้องเก็บเส้นประเก่า เพราะวงทึบอยู่ตรงนั้นแล้ว
+    // เส้นประของรอบเก่าอยู่ตลอด ต่อให้คลาดแค่ 1-2 วันก็ไม่ซ่อน (ผู้ใช้จะได้เห็นว่าประจำเดือนเลื่อนไหม)
+    // ข้ามเฉพาะกรณีมาตรงวันที่คาดเป๊ะ (คลาด 0 วัน) เพราะไม่มีอะไรให้เทียบ และกันเส้นประโผล่ต่อท้ายวงทึบ
     const drift = daysBetween(parseLocalDate(row.predicted_start_date), parseLocalDate(row.cycle_start_date))
-    if (Math.abs(drift) <= 2) continue
+    if (drift === 0) continue
     const diff = daysBetween(parseLocalDate(row.predicted_start_date), date)
     if (diff >= 0 && diff < periodDays) return 'predicted'
   }
