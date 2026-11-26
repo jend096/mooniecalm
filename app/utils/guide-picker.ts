@@ -10,7 +10,7 @@ export interface PainLevelOption {
 }
 
 export const PAIN_LEVELS: PainLevelOption[] = [
-  { value: 2, title: 'เบา', description: 'ปวดตื้อๆ หน่วงๆ รู้สึกรำคาญ' },
+  { value: 2, title: 'เบา', description: 'ปวดหน่วงๆ รู้สึกรำคาญ' },
   { value: 5, title: 'กลาง', description: 'ปวดเกร็งท้องชัดเจน เริ่มรบกวนสมาธิ' },
   { value: 8, title: 'มาก', description: 'ปวดบิดรุนแรง ทรมานมาก จนตัวงอ' }
 ]
