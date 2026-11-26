@@ -73,7 +73,7 @@ function next() {
               :rows="3"
               :item-height="44"
               text-class="text-sm"
-              width="w-20"
+              width="w-[92px]"
               @update:model-value="onMonthWheel"
             />
             <WheelPicker
@@ -82,7 +82,7 @@ function next() {
               :rows="3"
               :item-height="44"
               text-class="text-sm"
-              width="w-16"
+              width="w-[52px]"
               @update:model-value="onYearWheel"
             />
           </div>

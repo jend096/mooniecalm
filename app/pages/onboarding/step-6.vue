@@ -19,11 +19,9 @@ function next() {
     </div>
 
     <!-- วงล้อ 1 คอลัมน์: กึ่งกลางจอ -->
-    <div class="absolute inset-x-6 top-1/2 h-[300px] -translate-y-1/2">
-      <div class="absolute left-1/2 top-0 -translate-x-1/2">
-        <WheelPicker v-model="durationIndex" :items="durations" unit="วัน" width="w-32" />
-      </div>
-    </div>
+    <WheelGroup cols="1fr">
+      <WheelPicker v-model="durationIndex" :items="durations" unit="วัน" width="w-full" />
+    </WheelGroup>
 
     <div class="px-9 pb-[calc(2.4rem+env(safe-area-inset-bottom))]">
       <BaseButton @click="next" />

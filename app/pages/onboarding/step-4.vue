@@ -65,15 +65,11 @@ async function next() {
       </h1>
     </div>
 
-    <!-- วงล้อ 2 คอลัมน์: กึ่งกลางคอลัมน์ 114 / 266 px จากขอบกล่อง (ซ้าย-ขวาสมมาตรรอบกลางจอ) -->
-    <div class="absolute inset-x-6 top-1/2 h-[300px] -translate-y-1/2">
-      <div class="absolute left-[calc(50%-76px)] top-0 -translate-x-1/2">
-        <WheelPicker v-model="weightIndex" :items="weights" unit="kg" width="w-32" />
-      </div>
-      <div class="absolute left-[calc(50%+76px)] top-0 -translate-x-1/2">
-        <WheelPicker v-model="heightIndex" :items="heights" unit="cm" width="w-32" />
-      </div>
-    </div>
+    <!-- วงล้อ 2 คอลัมน์ กว้างเท่ากัน -->
+    <WheelGroup cols="1fr 1fr">
+      <WheelPicker v-model="weightIndex" :items="weights" unit="kg" width="w-full" />
+      <WheelPicker v-model="heightIndex" :items="heights" unit="cm" width="w-full" />
+    </WheelGroup>
 
     <div class="px-9 pb-[calc(2.4rem+env(safe-area-inset-bottom))]">
       <p v-if="errorMessage" class="mb-2 text-center text-xs font-normal text-moon-error">

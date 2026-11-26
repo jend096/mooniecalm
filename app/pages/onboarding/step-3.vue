@@ -75,18 +75,12 @@ async function next() {
       </p>
     </div>
 
-    <!-- วงล้อ 3 คอลัมน์: อยู่กึ่งกลางจอ สูง 300px (5 แถว x 60px) กึ่งกลางคอลัมน์ = 78 / 190 / 302 px จากขอบกล่อง (เดือนอยู่กลางจอพอดี วัน-ปีห่างจากเดือนเท่ากันข้างละ 112px) -->
-    <div class="absolute inset-x-6 top-1/2 h-[300px] -translate-y-1/2">
-      <div class="absolute left-[calc(50%-112px)] top-0 -translate-x-1/2">
-        <WheelPicker v-model="dayIndex" :items="days" width="w-24" />
-      </div>
-      <div class="absolute left-1/2 top-0 -translate-x-1/2">
-        <WheelPicker v-model="monthIndex" :items="thaiMonths" width="w-[124px]" />
-      </div>
-      <div class="absolute left-[calc(50%+112px)] top-0 -translate-x-1/2">
-        <WheelPicker v-model="yearIndex" :items="years" width="w-24" />
-      </div>
-    </div>
+    <!-- วงล้อ 3 คอลัมน์: เดือนกว้างกว่าวัน/ปี (ชื่อเดือนยาว + ตัวแถวกลางขยาย 1.25 เท่า) -->
+    <WheelGroup cols="1fr 1.8fr 1fr">
+      <WheelPicker v-model="dayIndex" :items="days" width="w-full" />
+      <WheelPicker v-model="monthIndex" :items="thaiMonths" width="w-full" />
+      <WheelPicker v-model="yearIndex" :items="years" width="w-full" />
+    </WheelGroup>
 
     <div class="px-9 pb-[calc(2.4rem+env(safe-area-inset-bottom))]">
       <p v-if="errorMessage" class="mb-2 text-center text-xs font-normal text-moon-error">
