@@ -84,23 +84,16 @@ async function logout() {
         <div class="absolute inset-0 -rotate-2 rounded-[28px] bg-moon-pink" aria-hidden="true" />
 
         <div class="relative overflow-hidden rounded-[28px] bg-moon-pink-soft px-6 pb-6 pt-8 shadow-[0_3px_10px_color-mix(in_srgb,var(--color-ink)_20%,transparent)]">
-          <!-- ลายตกแต่งมุมการ์ด (ก้อนเมฆ/วงกลมจาก token) -->
-          <span class="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-moon-cream" aria-hidden="true" />
-          <span class="pointer-events-none absolute -bottom-6 -left-4 h-16 w-28 rounded-full bg-moon-pink" aria-hidden="true" />
-          <span class="pointer-events-none absolute -bottom-8 right-6 h-16 w-32 rounded-full bg-moon-card" aria-hidden="true" />
-          <span class="pointer-events-none absolute right-6 top-16 h-2.5 w-2.5 rounded-full bg-moon-coral" aria-hidden="true" />
-          <span class="pointer-events-none absolute right-8 top-24 h-2 w-2 rounded-full bg-moon-period-predicted" aria-hidden="true" />
+          <!-- ลายตกแต่งมุมการ์ด: เงากระต่าย (RabbitBlob ตัวเดียวกับหน้า /snack) สีพาสเทลจาก token อยู่หลังเนื้อหา ไม่ทับตัวหนังสือ/ปุ่ม -->
+          <RabbitBlob class="pointer-events-none absolute -right-7 -top-9 h-[110px] w-[110px] rotate-[18deg] text-moon-cream" />
+          <RabbitBlob class="pointer-events-none absolute -bottom-10 -left-8 h-[120px] w-[120px] -rotate-[14deg] text-moon-lavender-soft" />
+          <RabbitBlob class="pointer-events-none absolute -bottom-12 -right-6 h-[110px] w-[110px] rotate-[10deg] text-moon-pink" />
 
           <div v-if="loading" class="relative flex h-[360px] items-center justify-center text-sm text-moon-muted">
             กำลังโหลด...
           </div>
 
           <div v-else class="relative flex flex-col items-center">
-            <p class="mb-4 flex items-center gap-2 self-start text-xs font-semibold text-moon-muted">
-              <span class="h-2 w-2 rounded-full bg-moon-period-predicted" />
-              MOONIE ID CARD
-            </p>
-
             <!-- รูปโปรไฟล์ + ดินสอ (ดินสอแบบเดียวกับหน้า /profile-photo) -->
             <div class="relative h-[132px] w-[132px]">
               <div class="h-full w-full overflow-hidden rounded-full border-4 border-moon-card bg-moon-lavender-soft shadow-sm">
