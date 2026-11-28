@@ -13,6 +13,12 @@ defineProps<{ cols: string }>()
     class="absolute inset-x-6 top-1/2 grid h-[300px] -translate-y-1/2 items-start"
     :style="{ gridTemplateColumns: cols }"
   >
+    <!-- แถบไฮไลต์แถวที่เลือก: อยู่กลางกรอบ (แถวที่ 3 จาก 5 แถว สูง 60px = ตรงกับ ITEM_HEIGHT ของ WheelPicker) คาดรองหลังทุกคอลัมน์
+         สี = token ชมพู (bg-moon-pink) โปร่ง 50% / อยากให้เข้ม-จางลงแก้เลข /50 / -z-10 = อยู่หลังตัวเลขทั้งหมด -->
+    <div
+      class="pointer-events-none absolute inset-x-0 top-[120px] -z-10 h-[60px] rounded-2xl bg-moon-pink/50"
+      aria-hidden="true"
+    />
     <slot />
   </div>
 </template>

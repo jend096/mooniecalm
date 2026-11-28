@@ -63,6 +63,16 @@ async function logout() {
   <div class="relative min-h-dvh overflow-hidden bg-gradient-to-b from-moon-bg to-moon-bg-end">
     <AmbientSparkles />
 
+    <!-- ปุ่มย้อนกลับ (แบบเดียวกับ checkin / symptoms / hospital ฯลฯ) -->
+    <button
+      type="button"
+      class="absolute left-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-moon-gray shadow-[0_4px_6px_rgba(0,0,0,0.12)] transition active:scale-95"
+      aria-label="ย้อนกลับ"
+      @click="navigateTo('/home')"
+    >
+      <FaIcon name="chevron-left" class="h-[14px] w-2 text-moon-ink" />
+    </button>
+
     <div class="relative z-10 flex flex-col px-[38px] pb-[calc(8rem+env(safe-area-inset-bottom))] pt-[88px]">
       <h1 class="mb-8 text-center text-2xl font-semibold text-moon-ink">
         โปรไฟล์ของฉัน
