@@ -67,6 +67,8 @@ function next() {
 
           <!-- ส่วนที่ขยายลงมา: วงล้อเดือน + ปี (เห็น 3 แถว ตัวอักษร 14px กดแล้วขึ้นมาทันที ไม่มีแอนิเมชัน) -->
           <div v-if="isPickerOpen" class="relative flex justify-center gap-2 px-3 pb-3">
+            <!-- แถบไฮไลต์แถวที่เลือก (แถวกลาง: 3 แถว x 44px = top 44px สูง 44px) สีเดียวกับวงล้อหน้าอื่น -->
+            <div class="pointer-events-none absolute inset-x-3 top-[44px] -z-10 h-[44px] rounded-xl bg-moon-pink/50" aria-hidden="true" />
             <WheelPicker
               :model-value="monthIndex"
               :items="THAI_MONTHS"
