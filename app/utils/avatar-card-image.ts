@@ -160,10 +160,11 @@ export async function renderAvatarCardImage(input: AvatarCardImageInput): Promis
   }
 
   const images = await Promise.all(input.layerCodes.map(code => loadImage(avatarLayerSrc(code))))
-  // โลโก้วงกลมมุมซ้ายบน (พระจันทร์ + กระต่าย) และคิวอาร์ (ไฟล์อยู่ที่ public/brand/qr.png)
-  const [moonImg, rabbitImg, qrImg] = await Promise.all([
+  // ชุดโลโก้เดียวกับหน้า index (พระจันทร์ + กระต่าย + ชื่อ MoonieCalm บรรทัดเดียว) และคิวอาร์ (public/brand/qr.png)
+  const [moonImg, rabbitImg, wordmarkImg, qrImg] = await Promise.all([
     loadImage('/brand/moon.svg'),
     loadImage('/brand/rabbit.svg'),
+    loadImage('/brand/wordmark-one.svg'),
     loadImage('/brand/qr.png')
   ])
 
@@ -225,8 +226,8 @@ export async function renderAvatarCardImage(input: AvatarCardImageInput): Promis
 
   // ----- เงากระต่าย (ตัวเดียวกับหน้า Profile) -----
   drawBunnySilhouette(ctx, 42, 130.5, 360, 15, COLORS.lavenderSoft) // ม่วง ซ้ายบน
-  drawBunnySilhouette(ctx, 41.5, 587, 201, 107.38, COLORS.cream) // เหลืองครีม ซ้ายล่าง
-  drawBunnySilhouette(ctx, 404, 758.5, 240, 180, COLORS.predicted, true) // ชมพู ขวาล่าง (หูกลับหัว)
+  drawBunnySilhouette(ctx, 52, 590, 215, 72, COLORS.cream) // เหลืองครีม ซ้ายล่าง (หูเอียงชี้ขวาขึ้นเล็กน้อย)
+  drawBunnySilhouette(ctx, 398, 742, 290, 205, COLORS.predicted) // ชมพู ขวาล่าง เอียงเฉียง เห็นทั้งหัวและหู อยู่หลังคิวอาร์
 
   // ----- แสงฟุ้งหลังอวตาร (ให้ขอบรูปกลืนกับพื้น) -----
   drawGlow(ctx, 222, 340, 260, hexToRgbText(COLORS.lavender), 0.35)
@@ -239,22 +240,9 @@ export async function renderAvatarCardImage(input: AvatarCardImageInput): Promis
   sparkle(392, 462, 22, COLORS.lavender)
   sparkle(432, 372, 16, COLORS.predicted)
 
-  // ----- โลโก้วงกลม มุมซ้ายบน (48 x 48) -----
-  if (moonImg) {
-    ctx.drawImage(moonImg, 16, 16, 48, 48)
-    if (rabbitImg) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.arc(40, 40, 24, 0, Math.PI * 2)
-      ctx.clip()
-      ctx.drawImage(rabbitImg, 16, 16, 48, 48)
-      ctx.restore()
-    }
-  }
-
   // ----- อวตาร 400 x 400 ที่ (30, 84) เบลอขอบ 4 ด้านให้กลืนกับพื้นหลัง -----
   // วาดทุกเลเยอร์ลงผืนผ้าใบแยกก่อน แล้วทำขอบจางด้วย destination-in แล้วแปะลงการ์ด
-  const AV = 400
+  const AV = 440 // ใหญ่ขึ้นให้เต็มพื้นที่โซนบน-กลาง (ขอบเบลอกลืนกับพื้น)
   const avPx = AV * S
   const avatarCanvas = document.createElement('canvas')
   avatarCanvas.width = avPx
@@ -284,7 +272,51 @@ export async function renderAvatarCardImage(input: AvatarCardImageInput): Promis
   radial.addColorStop(1, 'rgba(0, 0, 0, 0)')
   actx.fillStyle = radial
   actx.fillRect(0, 0, avPx, avPx)
-  ctx.drawImage(avatarCanvas, 30, 84, AV, AV)
+  ctx.drawImage(avatarCanvas, (IW - AV) / 2, 92, AV, AV)
+
+  // ----- ชุดโลโก้ + ชื่อแอป มุมขวาบน (ชิดขวา วางบนอวตาร) -----
+  const logoSize = 58
+  const wordW = 128
+  const wordH = Math.round((wordW * 71) / 387) // wordmark-one.svg สัดส่วน 387 x 71
+  const lockW = Math.max(logoSize, wordW)
+  const lockX = IW - 18 - lockW
+  const logoX = lockX + (lockW - logoSize) / 2
+  const logoY = 16
+  const wordX = lockX + (lockW - wordW) / 2
+  const wordY = logoY + logoSize + 6
+  if (moonImg) {
+    ctx.drawImage(moonImg, logoX, logoY, logoSize, logoSize)
+    if (rabbitImg) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(rabbitImg, logoX, logoY, logoSize, logoSize)
+      ctx.restore()
+    }
+    // ประกายรอบโลโก้ (ตำแหน่งตาม BrandLogoMark วัดบนกรอบ 240)
+    const k = logoSize / 240
+    const sparks = [
+      { x: 20, y: 130, s: 20, color: COLORS.coral },
+      { x: 191, y: 145, s: 20, color: COLORS.creamSoft },
+      { x: 9, y: 114, s: 13, color: COLORS.creamSoft },
+      { x: 220, y: 120, s: 13, color: COLORS.lavenderSoft },
+      { x: 13, y: 163, s: 13, color: COLORS.lavenderSoft },
+      { x: 206, y: 169, s: 10, color: COLORS.coral }
+    ]
+    for (const sp of sparks) {
+      drawStar(ctx, logoX + (sp.x + sp.s / 2) * k, logoY + (sp.y + sp.s / 2) * k, (sp.s / 2) * k * 1.3, sp.color)
+    }
+  }
+  if (wordmarkImg) {
+    ctx.drawImage(wordmarkImg, wordX, wordY, wordW, wordH)
+  } else {
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = `700 18px ${FONT_FAMILY}`
+    ctx.fillStyle = COLORS.ink
+    ctx.fillText('MoonieCalm', wordX + wordW / 2, wordY + wordH / 2)
+  }
 
   // ----- ข้อความยินดีด้วย (กึ่งกลางการ์ด) -----
   // จัดกึ่งกลางเอง (วัดความกว้างแล้วคำนวณ x) เพราะบางเบราว์เซอร์ไม่ทำตาม textAlign = 'center'
@@ -306,7 +338,8 @@ export async function renderAvatarCardImage(input: AvatarCardImageInput): Promis
   }
   const titleLines = wrapText(ctx, title, textW)
   const titleLineH = Math.round(titleSize * 1.35)
-  const textTop = 614 - (titleLines.length - 1) * (titleLineH / 2) // บรรทัดเดียวกึ่งกลางที่ y 634 ตาม Figma
+  // โซนข้อความ: ชิดล่างที่ y 611 (เหนือโซน Footer ที่เริ่ม y 639) ชื่อยาวหลายบรรทัดจะขยายขึ้นด้านบน ไม่ลงไปทับ Footer
+  const textTop = 611 - 30 - titleLines.length * titleLineH
   ctx.fillStyle = COLORS.ink
   titleLines.forEach((line, i) => fillCentered(line, textTop + i * titleLineH + titleLineH / 2))
   ctx.fillStyle = COLORS.muted
