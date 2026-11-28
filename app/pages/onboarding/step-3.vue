@@ -76,7 +76,7 @@ async function next() {
     </div>
 
     <!-- วงล้อ 3 คอลัมน์: เดือนกว้างกว่าวัน/ปี (ชื่อเดือนยาว + ตัวแถวกลางขยาย 1.25 เท่า) -->
-    <WheelGroup cols="1fr 1.8fr 1fr">
+    <WheelGroup cols="0.85fr 1.9fr 1.15fr">
       <WheelPicker v-model="dayIndex" :items="days" width="w-full" />
       <WheelPicker v-model="monthIndex" :items="thaiMonths" width="w-full" />
       <WheelPicker v-model="yearIndex" :items="years" width="w-full" />
