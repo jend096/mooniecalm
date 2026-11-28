@@ -18,6 +18,7 @@ function readColors() {
     pinkSoft: readToken('--color-pink-soft', '#FFEBF1'),
     lavender: readToken('--color-lavender', '#CCBBFF'),
     lavenderSoft: readToken('--color-lavender-soft', '#E6DDFF'),
+    cream: readToken('--color-cream', '#FEFFD4'),
     creamSoft: readToken('--color-cream-soft', '#FFFFEC'),
     predicted: readToken('--color-period-predicted', '#FFA8E6'),
     yellow: readToken('--color-yellow', '#FBFF67'),
@@ -118,234 +119,232 @@ function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.fillRect(x - r, y - r, r * 2, r * 2)
 }
 
+// เงากระต่ายตัวเดียวกับหน้า Profile (components/RabbitBlob.vue) ใช้ path ชุดเดียวกัน viewBox -133.5 0 911 911
+const BUNNY_EAR_L = 'M109.356 19.2971C-57.7562 53.8699 147.015 465.666 147.015 465.666L228.406 451.95C228.406 451.95 277.042 -15.3944 109.356 19.2971Z'
+const BUNNY_EAR_R = 'M425.823 7.99118C256.331 26.736 423.559 456.024 423.559 456.024L505.831 450.005C505.831 450.005 595.897 -10.8179 425.823 7.99118Z'
+const BUNNY_VB = 911 // ขนาดจัตุรัสของ viewBox
+const BUNNY_CX = 322 // กึ่งกลาง viewBox (-133.5 + 911/2)
+const BUNNY_CY = 455.5
+
+// วาดเงากระต่าย: (x, y) = จุดกึ่งกลาง, size = ความสูงของ viewBox, rotateDeg = องศาการหมุน, earsOnly = เอาแค่หู
+function drawBunnySilhouette(
+  ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rotateDeg: number, color: string, earsOnly = false
+) {
+  const k = size / BUNNY_VB
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate((rotateDeg * Math.PI) / 180)
+  ctx.scale(k, k)
+  ctx.translate(earsOnly ? -300 : -BUNNY_CX, earsOnly ? -232 : -BUNNY_CY) // หูอย่างเดียวใช้กึ่งกลางกรอบของหู
+  ctx.fillStyle = color
+  ctx.fill(new Path2D(BUNNY_EAR_L))
+  ctx.fill(new Path2D(BUNNY_EAR_R))
+  if (!earsOnly) {
+    ctx.beginPath()
+    ctx.ellipse(321.921, 624.669, 321.921, 285.526, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+// การ์ดตามดีไซน์ Figma "share-card B" (กรอบ 540 x 960 หน่วยดีไซน์ วาดที่ 2 เท่า = 1080 x 1920)
+// พิกัดทุกตัวในฟังก์ชันนี้เป็นหน่วยดีไซน์ (ctx.scale(S, S) ไว้แล้ว) ยกเว้นผืนผ้าใบของอวตารที่เป็นพิกเซลจริง
 export async function renderAvatarCardImage(input: AvatarCardImageInput): Promise<Blob> {
   readAppFontFamily()
   // รอให้ฟอนต์ที่ใช้โหลดเสร็จก่อนวาด ไม่งั้นตัวหนังสือจะเป็นฟอนต์สำรอง
   if (document.fonts) {
     await Promise.all([
-      document.fonts.load(`700 72px ${FONT_FAMILY}`),
-      document.fonts.load(`500 44px ${FONT_FAMILY}`)
+      document.fonts.load(`700 30px ${FONT_FAMILY}`),
+      document.fonts.load(`500 16px ${FONT_FAMILY}`)
     ]).catch(() => {})
   }
 
   const images = await Promise.all(input.layerCodes.map(code => loadImage(avatarLayerSrc(code))))
-  // มุมขวาบน: โลโก้วงกลม (พระจันทร์ + กระต่าย) วางเหนือชื่อ MoonieCalm แบบบรรทัดเดียว (wordmark-one.svg) เหมือนหน้าแรกของแอป
-  // มุมขวาล่าง: คิวอาร์โค้ด (ไฟล์คิวอาร์อยู่ที่ public/brand/qr.png)
-  const [moonImg, rabbitImg, wordmarkImg, qrImg] = await Promise.all([
+  // โลโก้วงกลมมุมซ้ายบน (พระจันทร์ + กระต่าย) และคิวอาร์ (ไฟล์อยู่ที่ public/brand/qr.png)
+  const [moonImg, rabbitImg, qrImg] = await Promise.all([
     loadImage('/brand/moon.svg'),
     loadImage('/brand/rabbit.svg'),
-    loadImage('/brand/wordmark-one.svg'),
     loadImage('/brand/qr.png')
   ])
 
+  const S = 2
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
   canvas.height = HEIGHT
   const ctx = canvas.getContext('2d')!
+  ctx.scale(S, S)
+  const W = WIDTH / S // 540
+  const H = HEIGHT / S // 960
 
-  // ----- คำนวณความสูงเนื้อหาทั้งก้อน แล้ววางให้อยู่กึ่งกลางแนวตั้ง (เว้นที่ด้านล่างไว้ให้คิวอาร์) -----
-  // ----- มุมขวาบน: โลโก้วงกลม (บน) + ชื่อ MoonieCalm (ล่าง) จัดกึ่งกลางกันเอง แล้วชิดขอบขวาของการ์ด -----
-  // อยากให้โลโก้ใหญ่/เล็กลง แก้ที่ logoSize กับ wordW สองตัวนี้ ที่เหลือคำนวณตามเอง
-  // wordmark-one.svg สัดส่วน 387 x 71 (ถ้าเปลี่ยนไฟล์ชื่อใหม่แล้วขนาดไม่เท่านี้ ให้แก้เลข 387 กับ 71 ตามไฟล์)
-  const WM_W = 387
-  const WM_H = 71
-  const logoSize = 190 // วงกลมโลโก้
-  const wordW = 340
-  const wordH = Math.round((wordW * WM_H) / WM_W)
-  const lockGap = 14 // ระยะระหว่างวงกลมกับชื่อ
-  const lockW = Math.max(logoSize, wordW)
-  const lockMarginRight = 90 // ขอบขวา (เผื่อที่ให้ประกายด้านขวาของชื่อ)
-  const lockMarginTop = 70
-  const lockX = WIDTH - lockMarginRight - lockW
-  const logoX = lockX + (lockW - logoSize) / 2
-  const logoY = lockMarginTop
-  const wordX = lockX + (lockW - wordW) / 2
-  const wordY = logoY + logoSize + lockGap
-  const lockBottom = wordY + wordH
-  // ----- มุมขวาล่าง: คิวอาร์ ชิดขวา + ข้อความ "ลองเล่นได้ที่" อยู่ฝั่งซ้าย -----
-  const rightMargin = 80 // ขอบขวาของคิวอาร์
-  const bottomMargin = 80 // ขอบล่างของคิวอาร์
-  const qrPlate = 216
-  const qrX = WIDTH - rightMargin - qrPlate
-  const qrY = HEIGHT - bottomMargin - qrPlate
-  const avatarSize = 840 // อวตารไม่มีกรอบ วางเต็มๆ
-  const textGap = 14 // ระยะจากรูปอวตารถึงข้อความ (ข้อความอยู่ใต้รูป ไม่ทับตัวอวตาร ไม่มีกรอบ)
-  const textW = WIDTH - 260 // ความกว้างที่ข้อความยินดีด้วยใช้ได้ (ชื่อยาวจะถูกลดขนาดตัวอักษรให้พอดี)
-  const title = `ยินดีด้วย ${input.nickname}!`
-  // ชื่อยาวมาก ค่อยๆ ลดขนาดตัวอักษรจนพอดีกรอบ ถ้าเล็กสุดแล้วยังไม่พอก็ตัดขึ้นบรรทัดใหม่
-  let titleSize = 62
-  ctx.font = `700 ${titleSize}px ${FONT_FAMILY}`
-  while (titleSize > 44 && ctx.measureText(title).width > textW) {
-    titleSize -= 4
-    ctx.font = `700 ${titleSize}px ${FONT_FAMILY}`
-  }
-  const titleLines = wrapText(ctx, title, textW)
-  const titleLineH = Math.round(titleSize * 1.35)
-  const subtitleSize = 36
-  const subtitleH = 50
-  const textH = titleLines.length * titleLineH + 12 + subtitleH
-
-  const contentH = avatarSize + textGap + textH
-  // อวตาร + ข้อความ อยู่กึ่งกลางช่องว่างระหว่าง "ใต้ชื่อโลโก้มุมขวาบน" กับ "บนสุดของคิวอาร์" (ขยับขึ้น 30 ให้ดูสมดุล)
-  const top = Math.round(lockBottom + (qrY - lockBottom - contentH) / 2 - 30)
-  const avatarX = (WIDTH - avatarSize) / 2
-  const avatarY = top
-  const avatarCy = avatarY + avatarSize / 2
-  const textY = avatarY + avatarSize + textGap
-
-  // ----- พื้นหลัง: ตรงกลางสีขาว ไล่ออกไปเป็นชมพูอ่อน (สีแบรนด์) -----
-  const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT)
-  bg.addColorStop(0, COLORS.card)
-  bg.addColorStop(0.5, COLORS.pinkSoft)
-  bg.addColorStop(1, COLORS.pink)
+  // ----- พื้นหลัง: ไล่เฉดบน -> ล่าง (bg -> bg-end) -----
+  const bg = ctx.createLinearGradient(0, 0, 0, H)
+  bg.addColorStop(0, COLORS.bgStart)
+  bg.addColorStop(1, COLORS.bgEnd)
   ctx.fillStyle = bg
-  ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  drawGlow(ctx, WIDTH / 2, avatarCy, 720, hexToRgbText(COLORS.card), 1) // แสงขาวด้านหลังอวตาร ให้ขอบรูปกลืนกับพื้น
-  drawGlow(ctx, 120, 1750, 560, hexToRgbText(COLORS.pink), 0.8) // ชมพู ล่างซ้าย
-  drawGlow(ctx, 980, 260, 460, hexToRgbText(COLORS.pink), 0.6) // ชมพู ขวาบน
+  ctx.fillRect(0, 0, W, H)
 
-  // ----- ลายตกแต่ง: ประกายดาวแค่ไม่กี่ดวง ไม่ให้รก -----
-  drawStar(ctx, 120, 280, 38, COLORS.coral, -0.2)
-  drawStar(ctx, 960, 400, 28, COLORS.lavender)
-  drawStar(ctx, 110, 1180, 30, COLORS.predicted)
-  drawStar(ctx, 975, 1240, 36, COLORS.lavender, 0.15)
+  // ----- แผ่นสีหลังการ์ด: ม่วงเอียงขวา 3° / ชมพูเอียงซ้าย 2° (ขนาดเท่าการ์ด) -----
+  const CARD_X = 40
+  const CARD_Y = 70
+  const CARD_W = 460
+  const CARD_H = 820
+  const backLayer = (cx: number, cy: number, deg: number, color: string) => {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate((deg * Math.PI) / 180)
+    ctx.fillStyle = color
+    roundedRectPath(ctx, -CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 32)
+    ctx.fill()
+    ctx.restore()
+  }
+  backLayer(-2.92 + 502.285 / 2, 70 + 842.951 / 2, 3, COLORS.lavenderSoft)
+  backLayer(40 + 488.337 / 2, 53.95 + 835.554 / 2, -2, COLORS.pink)
 
-  // ----- โลโก้มุมขวาบน: วงกลมอยู่บนชื่อ (เหมือนหน้าแรก) -----
+  // ----- การ์ด: พื้นชมพูอ่อน + ขอบขาวหนา 8 + เงา -----
+  const BORDER = 8
+  ctx.save()
+  ctx.shadowColor = `rgba(${hexToRgbText(COLORS.ink)}, 0.18)`
+  ctx.shadowBlur = 14
+  ctx.shadowOffsetY = 4
+  ctx.fillStyle = COLORS.card
+  roundedRectPath(ctx, CARD_X, CARD_Y, CARD_W, CARD_H, 28)
+  ctx.fill()
+  ctx.restore()
+
+  // เนื้อในการ์ด (ในขอบขาว) ตัดเนื้อหาไม่ให้หลุดขอบ
+  const IX = CARD_X + BORDER // origin ของเนื้อใน
+  const IY = CARD_Y + BORDER
+  const IW = CARD_W - BORDER * 2
+  const IH = CARD_H - BORDER * 2
+  ctx.save()
+  roundedRectPath(ctx, IX, IY, IW, IH, 20)
+  ctx.clip()
+  ctx.fillStyle = COLORS.pinkSoft
+  ctx.fillRect(IX, IY, IW, IH)
+  ctx.translate(IX, IY) // จากนี้พิกัดอ้างอิงมุมซ้ายบนของเนื้อในการ์ด ตรงกับ Figma
+
+  // ----- เงากระต่าย (ตัวเดียวกับหน้า Profile) -----
+  drawBunnySilhouette(ctx, 42, 130.5, 360, 15, COLORS.lavenderSoft) // ม่วง ซ้ายบน
+  drawBunnySilhouette(ctx, 41.5, 587, 201, 107.38, COLORS.cream) // เหลืองครีม ซ้ายล่าง
+  drawBunnySilhouette(ctx, 404, 758.5, 240, 180, COLORS.predicted, true) // ชมพู ขวาล่าง (หูกลับหัว)
+
+  // ----- แสงฟุ้งหลังอวตาร (ให้ขอบรูปกลืนกับพื้น) -----
+  drawGlow(ctx, 222, 340, 260, hexToRgbText(COLORS.lavender), 0.35)
+
+  // ----- ประกายดาว (ตำแหน่งตาม Figma) -----
+  const sparkle = (x: number, y: number, size: number, color: string) => drawStar(ctx, x + size / 2, y + size / 2, size / 2, color)
+  sparkle(28, 288, 33.8, COLORS.yellow)
+  sparkle(412, 232, 24.2, COLORS.coral)
+  sparkle(82, 122, 18, COLORS.lavender)
+  sparkle(392, 462, 22, COLORS.lavender)
+  sparkle(432, 372, 16, COLORS.predicted)
+
+  // ----- โลโก้วงกลม มุมซ้ายบน (48 x 48) -----
   if (moonImg) {
-    // 1) พระจันทร์
-    ctx.drawImage(moonImg, logoX, logoY, logoSize, logoSize)
-    // 2) กระต่าย: ตัดให้อยู่ในวงกลมเหมือนในแอป
+    ctx.drawImage(moonImg, 16, 16, 48, 48)
     if (rabbitImg) {
       ctx.save()
       ctx.beginPath()
-      ctx.arc(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2, 0, Math.PI * 2)
+      ctx.arc(40, 40, 24, 0, Math.PI * 2)
       ctx.clip()
-      ctx.drawImage(rabbitImg, logoX, logoY, logoSize, logoSize)
+      ctx.drawImage(rabbitImg, 16, 16, 48, 48)
       ctx.restore()
     }
-    // 3) ประกายในวงกลมโลโก้ (ตำแหน่งตามโลโก้ในแอป วัดบนกรอบ 240 แล้วย่อ/ขยายตามขนาด)
-    const k = logoSize / 240
-    const sparks = [
-      { x: 20, y: 130, s: 20, color: COLORS.coral },
-      { x: 191, y: 145, s: 20, color: COLORS.creamSoft },
-      { x: 9, y: 114, s: 13, color: COLORS.creamSoft },
-      { x: 220, y: 120, s: 13, color: COLORS.lavenderSoft },
-      { x: 13, y: 163, s: 13, color: COLORS.lavenderSoft },
-      { x: 206, y: 169, s: 10, color: COLORS.coral }
-    ]
-    for (const sp of sparks) {
-      drawStar(ctx, logoX + (sp.x + sp.s / 2) * k, logoY + (sp.y + sp.s / 2) * k, (sp.s / 2) * k * 1.3, sp.color)
-    }
   }
 
-  // ชื่อ MoonieCalm ใต้วงกลม (wordmark-one.svg = โลโก้หลัก ตัวหนังสือเท่านั้น ไม่มีประกายในไฟล์)
-  if (wordmarkImg) {
-    ctx.drawImage(wordmarkImg, wordX, wordY, wordW, wordH)
-  } else {
-    // ถ้ารูปชื่อโหลดไม่ได้ ใช้ตัวหนังสือแทน
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'alphabetic'
-    ctx.font = `700 52px ${FONT_FAMILY}`
-    ctx.fillStyle = COLORS.ink
-    ctx.fillText('MoonieCalm', wordX + wordW / 2, wordY + wordH - 6)
-  }
-  // ประกายฟรุ้งฟริ้งรอบชื่อ (ตำแหน่งวัดบนกรอบไฟล์ชื่อ 387 x 71 แล้วย่อ/ขยายตาม wordW)
-  // x, y = กึ่งกลางประกาย, r = รัศมี  อยากเพิ่ม/ลบ/ย้ายประกาย แก้ในรายการนี้ได้เลย
-  const wk = wordW / WM_W
-  const nameSparks = [
-    { x: -16, y: 10, r: 12, color: COLORS.lavender }, // ซ้ายบน
-    { x: -6, y: 58, r: 7, color: COLORS.coral }, // ซ้ายล่าง
-    { x: 150, y: 9, r: 7, color: COLORS.predicted }, // ข้างหูกระต่ายบนตัว i (ซ้าย)
-    { x: 212, y: 12, r: 9, color: COLORS.lavender }, // ข้างหูกระต่ายบนตัว i (ขวา)
-    { x: 403, y: 12, r: 11, color: COLORS.yellow }, // ขวาบน
-    { x: 398, y: 58, r: 7, color: COLORS.coral } // ขวาล่าง
-  ]
-  for (const sp of nameSparks) {
-    drawStar(ctx, wordX + sp.x * wk, wordY + sp.y * wk, sp.r * wk * 1.3, sp.color)
-  }
-
-  // ----- อวตาร: ไม่มีกรอบ ไม่มีเงา เบลอขอบ 4 ด้านให้กลืนกับพื้นหลัง -----
-  // วาดทุกเลเยอร์ลงผืนผ้าใบแยกก่อน แล้วค่อยทำขอบจางแล้วแปะลงการ์ด
+  // ----- อวตาร 400 x 400 ที่ (30, 84) เบลอขอบ 4 ด้านให้กลืนกับพื้นหลัง -----
+  // วาดทุกเลเยอร์ลงผืนผ้าใบแยกก่อน แล้วทำขอบจางด้วย destination-in แล้วแปะลงการ์ด
+  const AV = 400
+  const avPx = AV * S
   const avatarCanvas = document.createElement('canvas')
-  avatarCanvas.width = avatarSize
-  avatarCanvas.height = avatarSize
+  avatarCanvas.width = avPx
+  avatarCanvas.height = avPx
   const actx = avatarCanvas.getContext('2d')!
   for (const img of images) {
-    if (img) actx.drawImage(img, 0, 0, avatarSize, avatarSize)
+    if (img) actx.drawImage(img, 0, 0, avPx, avPx)
   }
-  // ขอบจาง: ใช้ destination-in กับไล่สีโปร่งใส -> ทึบ ทีละด้าน (ไม่ใช้ ctx.filter เพราะ Safari บางรุ่นไม่รองรับ)
-  const feather = 90
+  const feather = 45 * S
   actx.globalCompositeOperation = 'destination-in'
   const edges: [number, number, number, number][] = [
-    [0, 0, feather, 0], // ซ้าย
-    [avatarSize, 0, avatarSize - feather, 0], // ขวา
-    [0, 0, 0, feather], // บน
-    [0, avatarSize, 0, avatarSize - feather] // ล่าง
+    [0, 0, feather, 0],
+    [avPx, 0, avPx - feather, 0],
+    [0, 0, 0, feather],
+    [0, avPx, 0, avPx - feather]
   ]
   for (const [x0, y0, x1, y1] of edges) {
     const g = actx.createLinearGradient(x0, y0, x1, y1)
     g.addColorStop(0, 'rgba(0, 0, 0, 0)')
     g.addColorStop(1, 'rgba(0, 0, 0, 1)')
     actx.fillStyle = g
-    actx.fillRect(0, 0, avatarSize, avatarSize)
+    actx.fillRect(0, 0, avPx, avPx)
   }
-  // จางวงกลมอีกชั้น ให้มุมสี่เหลี่ยมของรูปหายไป เหลือแต่แสงฟุ้งกลมๆ (ตัวละครอยู่กลางภาพ ไม่โดนจาง)
-  const c = avatarSize / 2
-  const radial = actx.createRadialGradient(c, c, avatarSize * 0.42, c, c, avatarSize * 0.68)
+  const c = avPx / 2
+  const radial = actx.createRadialGradient(c, c, avPx * 0.42, c, c, avPx * 0.68)
   radial.addColorStop(0, 'rgba(0, 0, 0, 1)')
   radial.addColorStop(1, 'rgba(0, 0, 0, 0)')
   actx.fillStyle = radial
-  actx.fillRect(0, 0, avatarSize, avatarSize)
-  ctx.drawImage(avatarCanvas, avatarX, avatarY)
+  actx.fillRect(0, 0, avPx, avPx)
+  ctx.drawImage(avatarCanvas, 30, 84, AV, AV)
 
-  // ----- ข้อความยินดีด้วย: อยู่ใต้รูปอวตาร (ไม่มีกรอบ ไม่ทับตัวอวตาร) -----
-  // จัดกึ่งกลางเอง (วัดความกว้างแล้วคำนวณ x) แทนการใช้ textAlign = 'center'
-  // เพราะบางเครื่อง/เบราว์เซอร์ไม่ทำตาม 'center' ทำให้ข้อความไปเริ่มที่กลางการ์ดแล้วล้นออกด้านขวา (ดูเหมือนเอียง)
+  // ----- ข้อความยินดีด้วย (กึ่งกลางการ์ด) -----
+  // จัดกึ่งกลางเอง (วัดความกว้างแล้วคำนวณ x) เพราะบางเบราว์เซอร์ไม่ทำตาม textAlign = 'center'
+  const cx = IW / 2
   ctx.textAlign = 'left'
-  ctx.textBaseline = 'alphabetic'
+  ctx.textBaseline = 'middle'
   const fillCentered = (text: string, y: number) => {
     const w = ctx.measureText(text).width
-    ctx.fillText(text, Math.round((WIDTH - w) / 2), y)
+    ctx.fillText(text, cx - w / 2, y)
   }
-  ctx.fillStyle = COLORS.ink
+  const textW = IW - 56
+  const title = `ยินดีด้วย ${input.nickname}!`
+  // ชื่อยาว: ลดขนาดตัวอักษรก่อน ถ้าเล็กสุดแล้วยังไม่พอค่อยตัดขึ้นบรรทัดใหม่
+  let titleSize = 30
   ctx.font = `700 ${titleSize}px ${FONT_FAMILY}`
-  titleLines.forEach((line, i) => {
-    fillCentered(line, textY + titleSize + i * titleLineH)
-  })
+  while (titleSize > 22 && ctx.measureText(title).width > textW) {
+    titleSize -= 1
+    ctx.font = `700 ${titleSize}px ${FONT_FAMILY}`
+  }
+  const titleLines = wrapText(ctx, title, textW)
+  const titleLineH = Math.round(titleSize * 1.35)
+  const textTop = 614 - (titleLines.length - 1) * (titleLineH / 2) // บรรทัดเดียวกึ่งกลางที่ y 634 ตาม Figma
+  ctx.fillStyle = COLORS.ink
+  titleLines.forEach((line, i) => fillCentered(line, textTop + i * titleLineH + titleLineH / 2))
   ctx.fillStyle = COLORS.muted
-  ctx.font = `500 ${subtitleSize}px ${FONT_FAMILY}`
-  fillCentered('นี่คืออวตารตัวจิ๋วของคุณ', textY + titleLines.length * titleLineH + 12 + subtitleSize + 4)
+  ctx.font = `500 16px ${FONT_FAMILY}`
+  fillCentered('นี่คืออวตารตัวจิ๋วของคุณ', textTop + titleLines.length * titleLineH + 15)
 
-  // ----- คิวอาร์โค้ด (แผ่นขาวรองให้สแกนง่าย) + ที่อยู่เว็บอยู่ฝั่งซ้าย (ตำแหน่งคำนวณไว้ด้านบนแล้ว) -----
+  // ----- คิวอาร์ + ที่อยู่เว็บ (มุมล่าง) -----
+  const QR_X = 316
+  const QR_Y = 639
+  const QR_PLATE = 100
   if (qrImg) {
     ctx.save()
     ctx.shadowColor = `rgba(${hexToRgbText(COLORS.coral)}, 0.2)`
-    ctx.shadowBlur = 30
-    ctx.shadowOffsetY = 10
+    ctx.shadowBlur = 12
+    ctx.shadowOffsetY = 4
     ctx.fillStyle = COLORS.card
-    roundedRectPath(ctx, qrX, qrY, qrPlate, qrPlate, 28)
+    roundedRectPath(ctx, QR_X, QR_Y, QR_PLATE, QR_PLATE, 16)
     ctx.fill()
     ctx.restore()
-    const pad = 14
-    ctx.drawImage(qrImg, qrX + pad, qrY + pad, qrPlate - pad * 2, qrPlate - pad * 2)
+    ctx.drawImage(qrImg, QR_X + 12, QR_Y + 12, 76, 76)
   }
-  // ที่อยู่เว็บ ใช้ที่อยู่ที่เปิดอยู่ตอนกดแชร์ (ถ้าไม่มีคิวอาร์จะอยู่กึ่งกลางล่าง)
   const hasQr = !!qrImg
+  const textX = 28
   ctx.textAlign = hasQr ? 'left' : 'center'
-  const textX = hasQr ? 100 : WIDTH / 2
-  const midY = qrY + qrPlate / 2
+  const textLeft = hasQr ? textX : IW / 2
   ctx.fillStyle = COLORS.muted
-  ctx.font = `500 40px ${FONT_FAMILY}`
-  ctx.fillText('ลองเล่นได้ที่', textX, midY - 6)
-  let hostSize = 46
+  ctx.font = `500 14px ${FONT_FAMILY}`
+  ctx.fillText('ลองเล่นได้ที่', textLeft, 660)
+  let hostSize = 17
   ctx.font = `700 ${hostSize}px ${FONT_FAMILY}`
-  const maxHostW = hasQr ? qrX - 100 - 30 : WIDTH - 200
-  while (hostSize > 28 && ctx.measureText(window.location.host).width > maxHostW) {
-    hostSize -= 2
+  const maxHostW = hasQr ? QR_X - textX - 12 : IW - 56
+  while (hostSize > 10 && ctx.measureText(window.location.host).width > maxHostW) {
+    hostSize -= 1
     ctx.font = `700 ${hostSize}px ${FONT_FAMILY}`
   }
   ctx.fillStyle = COLORS.ink
-  ctx.fillText(window.location.host, textX, midY + 54)
+  ctx.fillText(window.location.host, textLeft, 683)
+  ctx.restore()
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('สร้างรูปการ์ดไม่สำเร็จ'))), 'image/png')
