@@ -85,7 +85,7 @@ async function logout() {
 
         <div class="relative overflow-hidden rounded-[28px] bg-moon-pink-soft px-6 pb-6 pt-8 shadow-[0_3px_10px_color-mix(in_srgb,var(--color-ink)_20%,transparent)]">
           <!-- ลายตกแต่งมุมการ์ด: เงากระต่าย (RabbitBlob ตัวเดียวกับหน้า /snack) สีพาสเทลจาก token อยู่หลังเนื้อหา ไม่ทับตัวหนังสือ/ปุ่ม -->
-          <RabbitBlob class="pointer-events-none absolute -right-7 -top-9 h-[110px] w-[110px] rotate-[18deg] text-moon-cream" />
+          <RabbitBlob class="pointer-events-none absolute -right-12 -top-14 h-[150px] w-[150px] rotate-180 text-moon-cream" />
           <RabbitBlob class="pointer-events-none absolute -bottom-10 -left-8 h-[120px] w-[120px] -rotate-[14deg] text-moon-lavender-soft" />
           <RabbitBlob class="pointer-events-none absolute -bottom-12 -right-6 h-[110px] w-[110px] rotate-[10deg] text-moon-pink" />
 
