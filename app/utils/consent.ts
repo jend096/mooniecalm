@@ -1,7 +1,7 @@
 // ===== ความยินยอมให้เก็บข้อมูลสุขภาพ (app/utils/consent.ts) =====
 // ผู้ใช้กดยินยอมในป๊อปอัพ (ConsentDialog) ก่อนเริ่มใช้งาน ตอนนั้นยังไม่ได้ล็อกอิน จึงจำไว้ในเครื่องก่อน
 // แล้วแนบไปกับข้อมูล onboarding (user_metadata) ตอนส่งลิงก์เข้าสู่ระบบ พอสร้างโปรไฟล์ก็เขียนลงตาราง user_profiles เป็นหลักฐาน
-// (คอลัมน์ consent_health_at / consent_version ดู SQL ในไฟล์ consent-columns.sql)
+// (เก็บในคอลัมน์ consent_health_at / consent_version ของตาราง user_profiles)
 // เปลี่ยนข้อความในป๊อปอัพเมื่อไร ให้แก้เลขเวอร์ชันนี้ด้วย จะได้รู้ว่าใครยินยอมข้อความฉบับไหน
 export const CONSENT_VERSION = '2026-10-v2'
 
