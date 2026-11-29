@@ -20,7 +20,17 @@ export default defineNuxtConfig({
   app: {
     head: {
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      // ===== PWA: ให้ติดตั้งเป็นแอปบนมือถือได้ =====
+      meta: [
+        { name: 'theme-color', content: '#FFFDFC' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'MoonieCalm' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }
+      ],
       link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
         // ไอคอนแท็บเบราว์เซอร์ = โลโก้ MoonieCalm (ไฟล์อยู่ใน public/)
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: 'any' },
