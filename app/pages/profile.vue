@@ -144,6 +144,9 @@ async function logout() {
           </div>
         </div>
       </div>
+
+      <!-- แถวชวนติดตั้งแอป: อยู่ท้ายเนื้อหา เหนือ BottomNav (แสดงเมื่อยังไม่ได้ติดตั้ง ไม่ผูกกับการปิดการ์ดที่หน้า Home) -->
+      <InstallBanner variant="row" class="mt-8" />
     </div>
 
     <BottomNav active="none" />
