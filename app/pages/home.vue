@@ -816,7 +816,7 @@ function goToCheckin() {
       </AvatarScene>
 
       <!-- การ์ดชวนติดตั้งแอป (แสดงเมื่อยังไม่ได้ติดตั้งและยังไม่เคยกด X ปิด) -->
-      <div class="relative z-10 mx-[35px] mt-[14px]">
+      <div class="relative z-10 mx-[35px] mt-5">
         <InstallBanner variant="card" />
       </div>
 

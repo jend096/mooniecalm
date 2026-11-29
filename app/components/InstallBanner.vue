@@ -35,10 +35,10 @@ async function onInstallClick() {
       class="flex items-center gap-3 rounded-card border-[1.5px] border-moon-pink bg-moon-card shadow-[0_3px_10px_rgba(41,41,41,0.1)]"
       :class="isCard ? 'p-[14px]' : 'px-[14px] py-3'"
     >
-      <!-- ไอคอนแอป: โลโก้ MoonieCalm -->
+      <!-- ไอคอนแอป: โลโก้วงกลมของ MoonieCalm (favicon.svg เป็นวงกลมอยู่แล้ว เลยไม่ต้องมีพื้นหลัง/กรอบสี่เหลี่ยม) -->
       <div
-        class="shrink-0 overflow-hidden bg-moon-pink-soft"
-        :class="isCard ? 'h-[52px] w-[52px] rounded-[14.56px]' : 'h-11 w-11 rounded-[12.32px]'"
+        class="shrink-0 overflow-hidden rounded-full"
+        :class="isCard ? 'h-[52px] w-[52px]' : 'h-11 w-11'"
       >
         <img src="/favicon.svg" alt="" class="h-full w-full">
       </div>
