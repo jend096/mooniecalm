@@ -30,7 +30,7 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: 'manifest', href: '/manifest.webmanifest' },
-        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png?v=2' },
         // ไอคอนแท็บเบราว์เซอร์ = โลโก้ MoonieCalm (ไฟล์อยู่ใน public/)
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: 'any' },
