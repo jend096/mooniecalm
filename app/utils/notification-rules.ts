@@ -1,0 +1,216 @@
+// ===== ตรรกะแจ้งเตือนในแอป (app/utils/notification-rules.ts) =====
+// ไม่มีหน้าจอในไฟล์นี้: มีแค่ "ดึงข้อความจากตาราง notification_types" และ "ตรวจเงื่อนไขว่าตอนนี้ควรมีแจ้งเตือนอะไรบ้าง"
+// ข้อความทั้งหมดมาจากฐานข้อมูล โค้ดกำหนดแค่เงื่อนไขเด้ง (ท่าทางของปุ่มอยู่ใน home.vue)
+// ทุกการเรียกฐานข้อมูลครอบ try/catch: ถ้าอ่านไม่ได้ให้เงียบๆ ข้าม ห้ามทำให้หน้า home พัง
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { getLocalDateString } from '~/utils/date-helpers'
+import { isCycleFinished } from '~/utils/goal-claim'
+import { predictNextPeriod } from '~/utils/period-prediction'
+import type { PeriodRow } from '~/utils/period-prediction'
+
+// แถวจากตาราง notification_types
+export interface NotificationType {
+  id: number
+  notif_code: string
+  category: string | null
+  title: string | null
+  message_template: string | null
+  trigger_description: string | null
+  links_to_screen: string | null
+  category_label: string | null
+  primary_label: string | null
+  secondary_label: string | null
+  note_text: string | null
+}
+
+// "ผู้สมัครแจ้งเตือน" = ตรวจแล้วว่าตอนนี้เข้าเงื่อนไข
+export interface NotificationCandidate {
+  code: string // = notif_code
+  dedupeKey: string // กันเกิดซ้ำ (unique ที่ user_id + dedupe_key)
+  vars: Record<string, string | number> // ค่าที่แทนตัวแทนในข้อความ เช่น { months: 1, days: 30 }
+  refId?: number // id แถวต้นทางที่ปุ่มต้องใช้ (เช่น id ของ guide_logs)
+  title?: string // ใส่เมื่อต้องการใช้ข้อความของตัวเองแทนข้อความจากฐานข้อมูล (ใช้กับป๊อปอัพประจำเดือนเดิม)
+  message?: string
+}
+
+// ลำดับความสำคัญของป๊อปอัพ (ตัวบนสุดมาก่อน) ไม่รวมป๊อปอัพประจำเดือนเดิมที่ตัดสินใน home.vue
+export const NOTIFICATION_PRIORITY = [
+  'severe_pain_recheck',
+  'missed_period_3m',
+  'missed_period_2m',
+  'missed_period_1m',
+  'goal_cycle_ready_to_claim',
+  'guide_followup',
+  'snack_followup',
+  'checkin_reminder'
+]
+
+// ---------- ข้อความจากฐานข้อมูล ----------
+// จำไว้ในหน่วยความจำ 5 นาที (ข้อความแทบไม่เปลี่ยน) ไม่ต้องดึงซ้ำทุกครั้งที่เปิดหน้า
+const TYPES_CACHE_MS = 5 * 60 * 1000
+let typesCache: { savedAt: number, map: Map<string, NotificationType> } | null = null
+
+// ดึง notification_types ทั้งหมด เก็บเป็นแผนที่ตาม notif_code (ดึงไม่ได้ = แผนที่ว่าง)
+export async function loadNotificationTypes(authed: SupabaseClient): Promise<Map<string, NotificationType>> {
+  if (typesCache && Date.now() - typesCache.savedAt < TYPES_CACHE_MS) return typesCache.map
+  try {
+    const { data, error } = await authed
+      .from('notification_types')
+      .select('id, notif_code, category, title, message_template, trigger_description, links_to_screen, category_label, primary_label, secondary_label, note_text')
+    if (error || !data) return new Map()
+    const map = new Map<string, NotificationType>()
+    for (const row of data as NotificationType[]) map.set(row.notif_code, row)
+    typesCache = { savedAt: Date.now(), map }
+    return map
+  } catch {
+    return new Map()
+  }
+}
+
+// แทนตัวแทน เช่น {days} {months} {ชื่อเป้าหมาย} ด้วยค่าจริง (ตัวแทนที่ไม่มีค่า ปล่อยไว้ตามเดิม)
+export function fillTemplate(text: string | null | undefined, vars: Record<string, string | number>): string {
+  if (!text) return ''
+  return text.replace(/\{([^{}]+)\}/g, (whole, key: string) => {
+    const value = vars[key.trim()]
+    return value === undefined ? whole : String(value)
+  })
+}
+
+// ---------- ตัวช่วยวันที่ ----------
+function addDays(dateStr: string, delta: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number) as [number, number, number]
+  return getLocalDateString(new Date(y, m - 1, d + delta))
+}
+
+// ---------- ตรวจเงื่อนไขแต่ละชนิด (แต่ละอันพังแล้วคืน null/ว่าง ไม่โยน error) ----------
+interface CheckContext {
+  authed: SupabaseClient
+  profileId: number
+  today: string // วันท้องถิ่น YYYY-MM-DD
+  allRows: PeriodRow[] // รอบประจำเดือน (ผ่าน dropStrayRows แล้ว รวมแถวสมมติ)
+  cycleDays: number // ความยาวรอบที่ใช้จริง
+  hasPeriodData: boolean
+  goalTitles: string[] // ชื่อเป้าหมายที่เปิดอยู่ (ไว้แทน {ชื่อเป้าหมาย})
+}
+
+// 1) เตือนเช็คอิน: เลย 20:00 และวันนี้ยังไม่มีแถวใน daily_checkins
+async function checkCheckinReminder(c: CheckContext): Promise<NotificationCandidate | null> {
+  if (new Date().getHours() < 20) return null
+  const { data, error } = await c.authed
+    .from('daily_checkins')
+    .select('id')
+    .eq('user_id', c.profileId)
+    .eq('checkin_date', c.today)
+    .limit(1)
+  if (error || (data ?? []).length > 0) return null
+  return { code: 'checkin_reminder', dedupeKey: `checkin_reminder:${c.today}`, vars: {} }
+}
+
+// 2) ถามผลขนม: มีแถว snack_logs ของเมื่อวานที่ eaten_at ยังว่าง (ตามที่กำหนดในพรอมต์)
+async function checkSnackFollowup(c: CheckContext): Promise<NotificationCandidate | null> {
+  const { data, error } = await c.authed
+    .from('snack_logs')
+    .select('id')
+    .eq('user_id', c.profileId)
+    .eq('log_date', addDays(c.today, -1))
+    .is('eaten_at', null)
+    .order('id', { ascending: false })
+    .limit(1)
+  const row = (data ?? [])[0] as { id: number } | undefined
+  if (error || !row) return null
+  return { code: 'snack_followup', dedupeKey: `snack_followup:${row.id}`, vars: {}, refId: row.id }
+}
+
+// 3) ถามผลคู่มือ: คู่มือของวันนี้/เมื่อวานที่ทำเสร็จแล้ว (done_at มีค่า) แต่ felt_better ยังว่าง
+async function checkGuideFollowup(c: CheckContext): Promise<NotificationCandidate | null> {
+  const { data, error } = await c.authed
+    .from('guide_logs')
+    .select('id')
+    .eq('user_id', c.profileId)
+    .in('log_date', [c.today, addDays(c.today, -1)])
+    .not('done_at', 'is', null)
+    .is('felt_better', null)
+    .order('done_at', { ascending: false })
+    .limit(1)
+  const row = (data ?? [])[0] as { id: number } | undefined
+  if (error || !row) return null
+  return { code: 'guide_followup', dedupeKey: `guide_followup:${row.id}`, vars: {}, refId: row.id }
+}
+
+// 4) ถามซ้ำเรื่องปวดมาก: แถวล่าสุดใน pain_logs ปวด >= 7 และผ่านมา >= 2 ชั่วโมง (ไม่มีแถวใหม่กว่า เพราะดูแค่แถวล่าสุด)
+const SEVERE_PAIN_LEVEL = 7
+const SEVERE_PAIN_WAIT_MS = 2 * 60 * 60 * 1000
+async function checkSeverePain(c: CheckContext): Promise<NotificationCandidate | null> {
+  const { data, error } = await c.authed
+    .from('pain_logs')
+    .select('id, pain_level, logged_at')
+    .eq('user_id', c.profileId)
+    .order('logged_at', { ascending: false })
+    .limit(1)
+  const row = (data ?? [])[0] as { id: number, pain_level: number | null, logged_at: string } | undefined
+  if (error || !row || (row.pain_level ?? 0) < SEVERE_PAIN_LEVEL) return null
+  const loggedMs = Date.parse(row.logged_at)
+  if (Number.isNaN(loggedMs) || Date.now() - loggedMs < SEVERE_PAIN_WAIT_MS) return null
+  return { code: 'severe_pain_recheck', dedupeKey: `severe_pain_recheck:${row.id}`, vars: {}, refId: row.id }
+}
+
+// 5) ประจำเดือนขาดหาย: ระดับสูงสุดที่ถึงเท่านั้น (30 / 60 / 90 วัน) ข้ามถ้าแถวล่าสุดเป็นแถวสมมติ
+function checkMissedPeriod(c: CheckContext): NotificationCandidate | null {
+  if (!c.hasPeriodData) return null
+  const latest = [...c.allRows].sort((a, b) => a.cycle_start_date.localeCompare(b.cycle_start_date)).at(-1)
+  if (!latest || latest.assumed) return null
+  const daysLate = predictNextPeriod(latest.cycle_start_date, c.cycleDays).daysLate
+  const months = daysLate >= 90 ? 3 : daysLate >= 60 ? 2 : daysLate >= 30 ? 1 : 0
+  if (months === 0) return null
+  const code = `missed_period_${months}m`
+  return { code, dedupeKey: `${code}:${latest.cycle_start_date}`, vars: { days: daysLate, months } }
+}
+
+// 6) ครบรอบเป้าหมายแล้ว: มี goal_cycles ที่ยังไม่รับรางวัล และรอบจบแล้ว
+async function checkGoalReady(c: CheckContext): Promise<NotificationCandidate | null> {
+  const { data, error } = await c.authed
+    .from('goal_cycles')
+    .select('id, cycle_end_date')
+    .eq('user_id', c.profileId)
+    .is('claimed_at', null)
+    .order('cycle_start_date', { ascending: false })
+    .limit(1)
+  const row = (data ?? [])[0] as { id: number, cycle_end_date: string | null } | undefined
+  if (error || !row || !isCycleFinished(row.cycle_end_date, c.today)) return null
+  return {
+    code: 'goal_cycle_ready_to_claim',
+    dedupeKey: `goal_cycle_ready_to_claim:${row.id}`,
+    vars: { 'ชื่อเป้าหมาย': c.goalTitles.join(', ') },
+    refId: row.id
+  }
+}
+
+// รันทุกเงื่อนไขครั้งเดียว (ตอนเปิดหน้า home) คืนรายการผู้สมัครเรียงตามลำดับความสำคัญ
+// ตัวไหนพังก็ข้ามเฉพาะตัวนั้น
+export async function collectCandidates(input: {
+  authed: SupabaseClient
+  profileId: number
+  allRows: PeriodRow[]
+  cycleDays: number
+  hasPeriodData: boolean
+  goalTitles: string[]
+}): Promise<NotificationCandidate[]> {
+  const c: CheckContext = { ...input, today: getLocalDateString() }
+  const safe = async (fn: () => Promise<NotificationCandidate | null> | NotificationCandidate | null) => {
+    try {
+      return await fn()
+    } catch {
+      return null
+    }
+  }
+  const results = await Promise.all([
+    safe(() => checkSeverePain(c)),
+    safe(() => checkMissedPeriod(c)),
+    safe(() => checkGoalReady(c)),
+    safe(() => checkGuideFollowup(c)),
+    safe(() => checkSnackFollowup(c)),
+    safe(() => checkCheckinReminder(c))
+  ])
+  const found = results.filter((r): r is NotificationCandidate => !!r)
+  return found.sort((a, b) => NOTIFICATION_PRIORITY.indexOf(a.code) - NOTIFICATION_PRIORITY.indexOf(b.code))
+}

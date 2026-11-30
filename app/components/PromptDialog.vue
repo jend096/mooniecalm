@@ -8,6 +8,7 @@ const props = defineProps<{
   primaryLabel: string // ปุ่มหลัก (สีชมพู) เช่น "หมดแล้ว"
   secondaryLabel?: string // ปุ่มรอง (ขอบชมพู) เช่น "ยังไม่หมด" ไม่ใส่ = ไม่มีปุ่มนี้
   lockBackdrop?: boolean // true = กดพื้นหลังแล้วไม่เกิดอะไรขึ้น (ต้องกดปุ่มเท่านั้น กันกดพลาดแล้วบันทึกเป็นคำตอบ)
+  note?: string // หมายเหตุตัวเล็กสีเทาใต้ปุ่ม ไม่ใส่ = ไม่แสดง
   closable?: boolean // true = มีปุ่มกากบาทมุมขวาบน และกดพื้นหลังเพื่อ "ปิดเฉยๆ" ได้ (ไม่นับเป็นคำตอบ ไม่บันทึกอะไร) ใช้กับป๊อปอัพถามความรู้สึกที่ตอบทีหลังได้
 }>()
 
@@ -60,6 +61,9 @@ function onBackdropClick() {
           {{ secondaryLabel }}
         </button>
       </div>
+
+      <!-- หมายเหตุตัวเล็กใต้ปุ่ม (เฉพาะตอนใส่ note) -->
+      <p v-if="note" class="mt-3 text-xs leading-relaxed text-moon-muted">{{ note }}</p>
     </div>
   </div>
 </template>

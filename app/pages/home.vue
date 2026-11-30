@@ -7,6 +7,9 @@ import type { PeriodPromptCode, PeriodRow } from '~/utils/period-prediction'
 import { daysBetween, estimateCycleLength, dropStrayRows, estimatePeriodLength, getDayKind, getPeriodPrompt, getRowEnd } from '~/utils/period-prediction'
 import { isCycleFinished } from '~/utils/goal-claim'
 import { logPeriodStart } from '~/utils/log-period-start'
+// แจ้งเตือนในแอป (ป๊อปอัพ + กระดิ่ง): ตรรกะอยู่ที่ notification-rules.ts / กล่องแจ้งเตือนอยู่ที่ useNotifications.ts
+import { collectCandidates, loadNotificationTypes } from '~/utils/notification-rules'
+import { useNotifications } from '~/composables/useNotifications'
 // ตัวจำข้อมูลสั้นๆ: กลับมาหน้านี้ภายใน 30 วิ -> โชว์ข้อมูลเดิมทันที แล้วแอบดึงของใหม่ตามหลัง
 import { clearPageCache, readPageCache, toCacheJson, writePageCache, writeProfileId } from '~/utils/page-cache'
 
@@ -372,6 +375,7 @@ async function confirmPeriodEndToday() {
 // กดปุ่มหลัก: แต่ละป๊อปอัพทำไม่เหมือนกัน
 async function onPromptPrimary() {
   const code = visiblePrompt.value?.code
+  if (code) void markPeriodNotifRead(code) // ลงกล่องแจ้งเตือนว่าอ่านแล้ว (พลาดก็ข้ามเงียบๆ)
   if (code === 'period_end_popup') {
     await confirmPeriodEndToday()
   } else if (code === 'period_arrival_popup') {
@@ -399,7 +403,147 @@ async function onPromptPrimary() {
 // กดปุ่มรอง ("ยังไม่หมด" / "ยังไม่มา"): ปิด วันนี้ไม่ถามซ้ำ
 function onPromptSecondary() {
   const code = visiblePrompt.value?.code
-  if (code) dismissPrompt(code)
+  if (code) {
+    void markPeriodNotifRead(code)
+    dismissPrompt(code)
+  }
+}
+
+// ---------- แจ้งเตือนในแอป (นอกจากป๊อปอัพประจำเดือนเดิมด้านบน) ----------
+const { unreadCount, resetUnread, refreshUnread, recordNotification, markRead } = useNotifications()
+
+// ป๊อปอัพประจำเดือนเดิม: ตอนขึ้นป๊อปอัพ เก็บลงกล่องแจ้งเตือนด้วย (ข้อความใช้ PROMPT_COPY เดิม) แล้วจำไว้ว่าแถวไหน เพื่อตั้งอ่านแล้วตอนกดปุ่ม
+const periodNotifJobs: Record<string, Promise<number | null>> = {}
+watch(visiblePrompt, (prompt) => {
+  if (!prompt || profileId.value === null || periodNotifJobs[prompt.code]) return
+  const id = profileId.value
+  periodNotifJobs[prompt.code] = (async () => {
+    try {
+      const authed = await getAuthedSupabaseClient()
+      const types = await loadNotificationTypes(authed)
+      const row = await recordNotification(
+        id,
+        { code: prompt.code, dedupeKey: `${prompt.code}:${getLocalDateString()}`, vars: {}, title: prompt.title, message: prompt.message },
+        types
+      )
+      void refreshUnread(id)
+      return row?.id ?? null
+    } catch {
+      return null
+    }
+  })()
+}, { immediate: true })
+
+async function markPeriodNotifRead(code: string) {
+  try {
+    const rowId = await periodNotifJobs[code]
+    if (rowId) await markRead(rowId)
+    void refreshUnread(profileId.value)
+  } catch {
+    // ข้ามเงียบๆ
+  }
+}
+
+// ป๊อปอัพแจ้งเตือนชนิดใหม่ (แสดงทีละอัน เลือกตอนเปิดหน้าครั้งเดียว)
+interface NotifPopup {
+  code: string
+  rowId: number
+  refId?: number // id แถวต้นทาง (เช่น guide_logs)
+  title: string
+  message: string
+  primaryLabel: string
+  secondaryLabel?: string
+  note?: string
+  closable: boolean
+  link: string | null // หน้าที่ปุ่มหลักพาไป
+}
+const notifPopup = ref<NotifPopup | null>(null)
+// ป๊อปอัพประจำเดือนเดิมมาก่อนเสมอ / มีเมนูอื่นเปิดอยู่ก็รอก่อน
+const showNotifPopup = computed(() => (visiblePrompt.value || selectedDate.value ? null : notifPopup.value))
+
+// ปุ่มหลักพาไปหน้าไหน (ชนิดที่ไม่อยู่ในนี้ใช้ links_to_screen จากฐานข้อมูล / ไม่มี = ไม่ไปไหน)
+const NOTIF_LINK_OVERRIDE: Record<string, string> = {
+  missed_period_1m: '/calendar',
+  missed_period_2m: '/hospital',
+  missed_period_3m: '/hospital',
+  snack_followup: '/checkin', // ตัวบันทึกอยู่ในหน้าเช็คอินแล้ว
+  goal_cycle_ready_to_claim: '/checkin' // ตัวรับรางวัลอยู่ในหน้าเช็คอินแล้ว
+}
+const NOTIF_NO_LINK = new Set(['guide_followup'])
+// ชนิดที่มีปุ่ม X (ปิดเฉยๆ)
+const NOTIF_CLOSABLE = new Set(['snack_followup', 'guide_followup', 'goal_cycle_ready_to_claim'])
+
+// ตรวจเงื่อนไขทั้งหมด -> ลงกล่องแจ้งเตือนทุกอัน -> เลือกป๊อปอัพ "อันสำคัญสุดที่ยังไม่อ่าน" มาเด้งหนึ่งอัน
+async function runNotifications() {
+  const id = profileId.value
+  if (id === null) return
+  try {
+    const authed = await getAuthedSupabaseClient()
+    const types = await loadNotificationTypes(authed)
+    if (types.size > 0) {
+      const candidates = await collectCandidates({
+        authed,
+        profileId: id,
+        allRows: allRows.value,
+        cycleDays: effectiveCycleDays.value,
+        hasPeriodData: hasPeriodData.value,
+        goalTitles: activeGoals.value.map(g => g.title)
+      })
+      let chosen: NotifPopup | null = null
+      for (const cand of candidates) { // เรียงตามลำดับความสำคัญแล้ว
+        const row = await recordNotification(id, cand, types)
+        const type = types.get(cand.code)
+        // ไม่มีชื่อปุ่มหลัก = ไม่เด้ง (แต่ยังอยู่ในกล่อง)
+        if (chosen || !row || row.read_at || !type?.primary_label?.trim()) continue
+        chosen = {
+          code: cand.code,
+          rowId: row.id,
+          refId: cand.refId,
+          title: row.title ?? '',
+          message: row.message ?? '',
+          primaryLabel: type.primary_label,
+          secondaryLabel: type.secondary_label?.trim() || undefined,
+          note: type.note_text?.trim() || undefined,
+          closable: NOTIF_CLOSABLE.has(cand.code),
+          link: NOTIF_NO_LINK.has(cand.code) ? null : (NOTIF_LINK_OVERRIDE[cand.code] ?? type.links_to_screen ?? null)
+        }
+      }
+      notifPopup.value = chosen
+    }
+  } catch {
+    // แจ้งเตือนพลาดก็ไม่เป็นไร หน้า home ทำงานต่อตามปกติ
+  }
+  await refreshUnread(id)
+}
+
+// บันทึกคำตอบ "รู้สึกดีขึ้นไหม" ของคู่มือ (พลาดก็ข้ามเงียบๆ)
+async function saveGuideFeltBetter(guideLogId: number | undefined, value: boolean) {
+  if (!guideLogId || profileId.value === null) return
+  try {
+    const authed = await getAuthedSupabaseClient()
+    await authed.from('guide_logs').update({ felt_better: value }).eq('id', guideLogId).eq('user_id', profileId.value)
+  } catch {
+    // ข้ามเงียบๆ
+  }
+}
+
+// ทุกปุ่ม: (บันทึกคำตอบถ้ามี) -> ตั้งอ่านแล้ว -> ปิดป๊อปอัพ -> รีเฟรชเลขกระดิ่ง -> ไปหน้าอื่นถ้าต้องไป
+let notifActing = false // กันกดซ้ำ
+async function finishNotifPopup(action: 'primary' | 'secondary' | 'close') {
+  const p = notifPopup.value
+  if (!p || notifActing) return
+  notifActing = true
+  try {
+    if (p.code === 'guide_followup' && action !== 'close') {
+      await saveGuideFeltBetter(p.refId, action === 'primary')
+    }
+    await markRead(p.rowId)
+  } finally {
+    notifActing = false
+  }
+  notifPopup.value = null
+  void refreshUnread(profileId.value)
+  if (action === 'primary' && p.link) navigateTo(p.link)
 }
 
 // ---------- ผู้ใช้ที่ยังไม่มีวันที่ประจำเดือนล่าสุดในฐานข้อมูล ----------
@@ -505,6 +649,7 @@ async function scrollStripToToday() {
 }
 
 onMounted(async () => {
+  resetUnread() // เลขกระดิ่งของคนก่อนหน้าห้ามค้าง
   const supabase = useSupabaseClient()
   const { data: sessionData } = await supabase.auth.getSession()
 
@@ -592,6 +737,7 @@ onMounted(async () => {
   // ดึงบางอย่างไม่สำเร็จ (เช่นเน็ตหลุดช่วงสั้นๆ): ถ้ามีของที่จำไว้โชว์อยู่แล้วก็คงไว้ ไม่เอาข้อมูลโหว่ๆ ไปทับ
   const hasQueryError = [avatarRowsRes, goalTypesRes, userGoalsRes, cycleRes, checkinRes, periodRowsRes].some(r => r.error)
   if (hasQueryError && cached) {
+    void runNotifications()
     return
   }
 
@@ -611,6 +757,7 @@ onMounted(async () => {
   // ข้อมูลใหม่เหมือนที่โชว์อยู่แล้ว = ไม่ต้องวาดซ้ำ (หน้าจะไม่กระตุก) / ต่างกัน = อัปเดตตาม
   if (toCacheJson(fresh) !== cachedJson) applySnapshot(fresh)
   isLoading.value = false
+  void runNotifications() // ไม่รอ: แจ้งเตือนช้าหรือพลาดก็ไม่ขวางหน้าหลัก
 
   if (!cached) await scrollStripToToday()
 })
@@ -694,6 +841,24 @@ function goToCheckin() {
       </div>
 
       <!-- ยังไม่มีวันที่ประจำเดือนล่าสุด: ให้กรอกตรงนี้ (กรอกแล้วปฏิทินด้านล่างจะขึ้นเอง) -->
+      <!-- กระดิ่งแจ้งเตือน (กรณียังไม่มีข้อมูลประจำเดือน ไม่มีปุ่มปฏิทิน จึงวางไว้แถวของตัวเองชิดขวา) -->
+      <div v-if="!hasPeriodData" class="mt-[19px] flex justify-end pr-[36px]">
+        <button
+          type="button"
+          class="relative flex h-[42px] w-[42px] items-center justify-center rounded-full border border-moon-pink-soft bg-moon-card transition active:scale-95"
+          aria-label="แจ้งเตือน"
+          @click="navigateTo('/notifications')"
+        >
+          <svg viewBox="0 0 448 512" class="h-[18px] w-[16px] text-moon-period" fill="currentColor" aria-hidden="true">
+            <path d="M224 0c-17.7 0-32 14.3-32 32l0 19.2C119 66 64 130.6 64 208l0 18.8c0 47-17.3 92.4-48.5 127.6l-7.4 8.3c-8.4 9.4-10.4 22.9-5.3 34.4S19.4 416 32 416l384 0c12.6 0 24-7.4 29.2-18.9s3.1-25-5.3-34.4l-7.4-8.3C401.3 319.2 384 273.9 384 226.8l0-18.8c0-77.4-55-142-128-156.8L256 32c0-17.7-14.3-32-32-32zm45.3 493.3c12-12 18.7-28.3 18.7-45.3l-64 0-64 0c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z" />
+          </svg>
+          <span
+            v-if="unreadCount > 0"
+            class="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-moon-period px-1 text-[10px] font-semibold leading-none text-moon-on-ink"
+          >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+        </button>
+      </div>
+
       <div v-if="!hasPeriodData" class="mx-[38px] mt-[19px] rounded-[24px] border border-moon-pink-soft bg-moon-card p-4">
         <p class="text-base font-semibold text-moon-ink">ประจำเดือนมาล่าสุดวันไหน?</p>
         <p class="mt-1 text-sm text-moon-ink/70">ใส่วันที่ไว้ก่อน เดี๋ยวปฏิทินจะคำนวณรอบให้เลย</p>
@@ -718,16 +883,33 @@ function goToCheckin() {
         <!-- แถวบน: ชื่อเดือน (ซ้าย) + ปุ่มเปิดหน้าปฏิทินเต็ม (ขวา) -->
         <div class="mt-[19px] flex items-center justify-between gap-3 pl-[47px] pr-[36px]">
           <p class="text-base font-semibold">{{ visibleMonthLabel }}</p>
-          <button
-            type="button"
-            class="flex h-[42px] items-center gap-[5px] rounded-[35px] border border-moon-pink-soft bg-moon-card py-[5px] pl-[5px] pr-3 text-sm font-medium transition active:scale-95"
-            @click="navigateTo('/calendar')"
-          >
-            <span class="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-moon-chip">
-              <FaIcon name="calendar-days-regular" class="h-[15px] w-[13px] text-moon-period" />
-            </span>
-            ปฏิทิน
-          </button>
+          <div class="flex items-center gap-2">
+            <!-- กระดิ่งแจ้งเตือน: วางข้างปุ่มปฏิทิน (ขนาดและสไตล์เดียวกัน) ตัวเลขแดงมุมขวาบน -->
+            <button
+              type="button"
+              class="relative flex h-[42px] w-[42px] items-center justify-center rounded-full border border-moon-pink-soft bg-moon-card transition active:scale-95"
+              aria-label="แจ้งเตือน"
+              @click="navigateTo('/notifications')"
+            >
+              <svg viewBox="0 0 448 512" class="h-[18px] w-[16px] text-moon-period" fill="currentColor" aria-hidden="true">
+                <path d="M224 0c-17.7 0-32 14.3-32 32l0 19.2C119 66 64 130.6 64 208l0 18.8c0 47-17.3 92.4-48.5 127.6l-7.4 8.3c-8.4 9.4-10.4 22.9-5.3 34.4S19.4 416 32 416l384 0c12.6 0 24-7.4 29.2-18.9s3.1-25-5.3-34.4l-7.4-8.3C401.3 319.2 384 273.9 384 226.8l0-18.8c0-77.4-55-142-128-156.8L256 32c0-17.7-14.3-32-32-32zm45.3 493.3c12-12 18.7-28.3 18.7-45.3l-64 0-64 0c0 17 6.7 33.3 18.7 45.3s28.3 18.7 45.3 18.7s33.3-6.7 45.3-18.7z" />
+              </svg>
+              <span
+                v-if="unreadCount > 0"
+                class="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-moon-period px-1 text-[10px] font-semibold leading-none text-moon-on-ink"
+              >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+            </button>
+            <button
+              type="button"
+              class="flex h-[42px] items-center gap-[5px] rounded-[35px] border border-moon-pink-soft bg-moon-card py-[5px] pl-[5px] pr-3 text-sm font-medium transition active:scale-95"
+              @click="navigateTo('/calendar')"
+            >
+              <span class="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-moon-chip">
+                <FaIcon name="calendar-days-regular" class="h-[15px] w-[13px] text-moon-period" />
+              </span>
+              ปฏิทิน
+            </button>
+          </div>
         </div>
 
         <!-- แถบวัน: แคปซูลทีละวัน เลื่อนซ้าย-ขวาได้ กดวันไหนก็มีเมนูถามว่าประจำเดือนมา/หมดไหม -->
@@ -980,6 +1162,21 @@ function goToCheckin() {
       :secondary-label="visiblePrompt.secondaryLabel"
       @primary="onPromptPrimary"
       @secondary="onPromptSecondary"
+    />
+
+    <!-- ป๊อปอัพแจ้งเตือนชนิดอื่นๆ (ข้อความ/ปุ่ม/หมายเหตุมาจากฐานข้อมูล) แสดงทีละอัน รองจากป๊อปอัพประจำเดือนด้านบน -->
+    <PromptDialog
+      v-if="showNotifPopup"
+      :title="showNotifPopup.title"
+      :message="showNotifPopup.message"
+      :primary-label="showNotifPopup.primaryLabel"
+      :secondary-label="showNotifPopup.secondaryLabel"
+      :note="showNotifPopup.note"
+      :closable="showNotifPopup.closable"
+      :lock-backdrop="!showNotifPopup.closable"
+      @primary="finishNotifPopup('primary')"
+      @secondary="finishNotifPopup('secondary')"
+      @close="finishNotifPopup('close')"
     />
 
     <!-- เมนูที่เด้งขึ้นมาตอนกดวันในแถบ -->
