@@ -94,7 +94,7 @@ async function readAll() {
 
 <template>
   <div v-if="!isLoading" class="flex min-h-dvh flex-col bg-gradient-to-b from-moon-bg to-moon-bg-end pb-10 text-moon-ink">
-    <!-- หัวหน้า: ย้อนกลับ / ชื่อหน้า / อ่านทั้งหมด
+    <!-- หัวหน้า: ย้อนกลับ / ชื่อหน้า (ปุ่ม "อ่านทั้งหมด" ย้ายไปอยู่แถวเดียวกับหัวกลุ่มแรกด้านล่าง)
          วางเหมือนหน้าอื่น: ปุ่มย้อนกลับห่างซ้าย 24px ห่างบน 24px สูง 40px (กึ่งกลางอยู่ที่ 44px จากขอบบนเท่าโลโก้)
          pr-[76px] เว้นที่ให้โลโก้มุมขวาบนที่ BrandCorner วางไว้ / pb-6 ทำให้หัวสูง 88px เท่าเดิม เนื้อหาด้านล่างไม่ขยับ -->
     <header class="flex items-center gap-3 pb-6 pl-6 pr-[76px] pt-6">
@@ -107,14 +107,6 @@ async function readAll() {
         <FaIcon name="chevron-left" class="h-[14px] w-2" />
       </button>
       <h1 class="text-lg font-semibold">แจ้งเตือน</h1>
-      <!-- ไม่มีแจ้งเตือนเลย = ซ่อนทั้งปุ่ม / มีแต่อ่านครบแล้ว = แสดงเป็นสีเทากดไม่ได้ (ชื่อหน้ากับปุ่มย้อนกลับไม่ขยับ เพราะปุ่มนี้อยู่ชิดขวา) -->
-      <button
-        v-if="items.length > 0"
-        type="button"
-        class="ml-auto text-sm font-medium text-moon-period transition active:scale-95 disabled:text-moon-muted/50"
-        :disabled="!hasUnread || busy"
-        @click="readAll"
-      >อ่านทั้งหมด</button>
     </header>
 
     <!-- ยังไม่มีแจ้งเตือน -->
@@ -124,8 +116,19 @@ async function readAll() {
     </div>
 
     <div v-else class="px-[20px]">
-      <section v-for="group in groups" :key="group.label" class="mt-4">
-        <h2 class="mb-2 px-1 text-sm font-semibold text-moon-muted">{{ group.label }}</h2>
+      <section v-for="(group, gi) in groups" :key="group.label" class="mt-4">
+        <!-- หัวกลุ่ม: กลุ่มแรกเสมอ (ไม่ว่าจะเป็นวันนี้/เมื่อวาน/ก่อนหน้านี้) มีปุ่ม "อ่านทั้งหมด" ชิดขวา ขอบขวาตรงกับขอบการ์ด (-mr-1 ชดเชย px-1 ของแถว)
+             อ่านครบแล้ว = แสดงเป็นสีเทากดไม่ได้ (ปุ่มนี้ไม่มีตอนไม่มีแจ้งเตือนเลย เพราะหน้านั้นไม่มีกลุ่ม) -->
+        <div class="mb-2 flex items-center justify-between px-1">
+          <h2 class="text-sm font-semibold text-moon-muted">{{ group.label }}</h2>
+          <button
+            v-if="gi === 0"
+            type="button"
+            class="-mr-1 text-sm font-medium text-moon-period transition active:scale-95 disabled:text-moon-muted/50"
+            :disabled="!hasUnread || busy"
+            @click="readAll"
+          >อ่านทั้งหมด</button>
+        </div>
         <div class="flex flex-col gap-2">
           <button
             v-for="item in group.rows"
