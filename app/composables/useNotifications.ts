@@ -32,6 +32,11 @@ export const RESOLVABLE_CODES = [
   'goal_cycle_ready_to_claim'
 ]
 
+// หน้ารายการโชว์แถวที่ "อ่านแล้ว" ย้อนหลังกี่วัน (แถวที่ยังไม่อ่านโชว์หมดไม่จำกัดวัน) ปรับเลขนี้ที่เดียว
+// แถวเก่ากว่านี้ไม่ถูกลบ ยังอยู่ในฐานข้อมูลเพื่อให้ระบบกันซ้ำ (dedupe_key) ทำงาน แค่ไม่แสดง
+export const NOTIFICATION_READ_HISTORY_DAYS = 14
+const LIST_LIMIT = 50 // จำนวนสูงสุดต่อกลุ่ม (ยังไม่อ่าน / อ่านแล้ว)
+
 const LOG_COLUMNS = 'id, user_id, notification_type_id, sent_at, dedupe_key, title, message, read_at'
 
 export function useNotifications() {
@@ -47,7 +52,7 @@ export function useNotifications() {
     unreadOwner.value = null
   }
 
-  // นับแจ้งเตือนที่ยังไม่อ่านของผู้ใช้นี้
+  // นับแจ้งเตือนที่ยังไม่อ่านของผู้ใช้นี้ "ทุกแถว" ไม่จำกัดวัน (ให้ตรงกับกลุ่ม "รอคุณอยู่" ที่โชว์ทั้งหมด)
   async function refreshUnread(profileId: number | null) {
     if (profileId === null) {
       resetUnread()
@@ -70,22 +75,40 @@ export function useNotifications() {
     }
   }
 
-  // รายการแจ้งเตือน 50 อันล่าสุด (ใหม่ -> เก่า) พร้อมข้อมูลชนิด
+  // รายการแจ้งเตือน (ใหม่ -> เก่า) พร้อมข้อมูลชนิด: (ก) ทุกแถวที่ยังไม่อ่าน สูงสุด 50 + (ข) แถวที่อ่านแล้วภายใน NOTIFICATION_READ_HISTORY_DAYS วัน สูงสุด 50
   async function listNotifications(profileId: number | null): Promise<NotificationItem[]> {
     if (profileId === null) return []
     try {
       const authed = await getAuthedSupabaseClient()
-      const { data, error } = await authed
-        .from('notification_log')
-        .select(LOG_COLUMNS)
-        .eq('user_id', profileId)
-        .order('sent_at', { ascending: false })
-        .limit(50)
-      if (error || !data) return []
+      const cutoff = new Date(Date.now() - NOTIFICATION_READ_HISTORY_DAYS * 24 * 60 * 60 * 1000).toISOString()
+      const [unreadRes, readRes] = await Promise.all([
+        authed
+          .from('notification_log')
+          .select(LOG_COLUMNS)
+          .eq('user_id', profileId)
+          .is('read_at', null)
+          .order('sent_at', { ascending: false })
+          .limit(LIST_LIMIT),
+        authed
+          .from('notification_log')
+          .select(LOG_COLUMNS)
+          .eq('user_id', profileId)
+          .not('read_at', 'is', null)
+          .gte('sent_at', cutoff)
+          .order('sent_at', { ascending: false })
+          .limit(LIST_LIMIT)
+      ])
+      // อันไหนดึงไม่ได้ก็ข้าม (ใช้เท่าที่ได้) / ได้ทั้งคู่ไม่ได้ = รายการว่าง
+      const data = [
+        ...(unreadRes.error ? [] : unreadRes.data ?? []),
+        ...(readRes.error ? [] : readRes.data ?? [])
+      ] as NotificationRow[]
+      data.sort((a, b) => b.sent_at.localeCompare(a.sent_at))
+      if (data.length === 0) return []
       const types = await loadNotificationTypes(authed)
       const byId = new Map<number, NotificationType>()
       for (const t of types.values()) byId.set(t.id, t)
-      return (data as NotificationRow[]).map((row) => {
+      return data.map((row) => {
         const type = row.notification_type_id === null ? undefined : byId.get(row.notification_type_id)
         return {
           ...row,
