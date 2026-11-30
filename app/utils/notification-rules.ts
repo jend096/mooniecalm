@@ -140,6 +140,10 @@ async function checkGuideFollowup(c: CheckContext): Promise<NotificationCandidat
 // 4) ถามซ้ำเรื่องปวดมาก: แถวล่าสุดใน pain_logs ปวด >= 7 และผ่านมา >= 2 ชั่วโมง (ไม่มีแถวใหม่กว่า เพราะดูแค่แถวล่าสุด)
 const SEVERE_PAIN_LEVEL = 7
 const SEVERE_PAIN_WAIT_MS = 2 * 60 * 60 * 1000
+// เพดานเวลา: ถามเฉพาะเมื่อผ่านมาไม่เกิน 24 ชั่วโมง (ใช้กับตอนเปิดแอปเอง ไม่ให้ถามเรื่องปวดที่ผ่านไปนานแล้ว)
+// แจ้งเตือนเก่าที่อยู่ในกล่องแล้วไม่ถูกลบหรือแก้ แค่ไม่สร้างอันใหม่
+// (ตอนทำพุชในอนาคต กรณีผู้ใช้กดมาจากพุชจะข้ามเพดานนี้ ยังไม่ได้ทำตอนนี้)
+const SEVERE_PAIN_MAX_AGE_MS = 24 * 60 * 60 * 1000
 async function checkSeverePain(c: CheckContext): Promise<NotificationCandidate | null> {
   const { data, error } = await c.authed
     .from('pain_logs')
@@ -150,7 +154,9 @@ async function checkSeverePain(c: CheckContext): Promise<NotificationCandidate |
   const row = (data ?? [])[0] as { id: number, pain_level: number | null, logged_at: string } | undefined
   if (error || !row || (row.pain_level ?? 0) < SEVERE_PAIN_LEVEL) return null
   const loggedMs = Date.parse(row.logged_at)
-  if (Number.isNaN(loggedMs) || Date.now() - loggedMs < SEVERE_PAIN_WAIT_MS) return null
+  if (Number.isNaN(loggedMs)) return null
+  const age = Date.now() - loggedMs
+  if (age < SEVERE_PAIN_WAIT_MS || age > SEVERE_PAIN_MAX_AGE_MS) return null // ต้องอยู่ระหว่าง 2 ถึง 24 ชั่วโมง
   return { code: 'severe_pain_recheck', dedupeKey: `severe_pain_recheck:${row.id}`, vars: {}, refId: row.id }
 }
 
