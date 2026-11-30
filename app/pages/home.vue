@@ -444,7 +444,7 @@ function onPromptSecondary() {
 }
 
 // ---------- แจ้งเตือนในแอป (นอกจากป๊อปอัพประจำเดือนเดิมด้านบน) ----------
-const { unreadCount, resetUnread, refreshUnread, recordNotification, markRead } = useNotifications()
+const { unreadCount, resetUnread, refreshUnread, recordNotification, markRead, resolveFinished } = useNotifications()
 
 // ป๊อปอัพประจำเดือนเดิม: ตอนขึ้นป๊อปอัพ เก็บลงกล่องแจ้งเตือนด้วย (ข้อความที่ผู้ใช้เห็นจริง จากฐานข้อมูลหรือ PROMPT_COPY สำรอง) แล้วจำไว้ว่าแถวไหน เพื่อตั้งอ่านแล้วตอนกดปุ่ม
 const periodNotifJobs: Record<string, Promise<number | null>> = {}
@@ -507,6 +507,36 @@ const NOTIF_NO_LINK = new Set(['guide_followup'])
 // ชนิดที่มีปุ่ม X (ปิดเฉยๆ)
 const NOTIF_CLOSABLE = new Set(['snack_followup', 'guide_followup', 'goal_cycle_ready_to_claim'])
 
+// กด "ไว้ทีหลัง" / X ของบางชนิด = ไม่ตั้งอ่านแล้ว (เลขบนกระดิ่งยังอยู่) แต่ไม่เด้งซ้ำอีกในวันนี้
+// จำเป็นรายการ id แถวที่ถูกเลื่อนไว้ ในเบราว์เซอร์ ผูกกับ profileId + วันที่ท้องถิ่น (วันถัดไปล้างทิ้ง) เหมือนป๊อปอัพประจำเดือน
+const NOTIF_DEFER_ACTIONS: Record<string, ('secondary' | 'close')[]> = {
+  checkin_reminder: ['secondary'],
+  goal_cycle_ready_to_claim: ['secondary', 'close'],
+  snack_followup: ['close'],
+  guide_followup: ['close']
+}
+const snoozedNotifIds = ref<number[]>([])
+const snoozeStorageKey = computed(() => `moonie-snoozed-notifs-${profileId.value}`)
+
+function loadSnoozedNotifs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(snoozeStorageKey.value) ?? 'null')
+    // ใช้ได้เฉพาะของ "วันนี้" ถ้าเป็นของวันก่อนก็ทิ้ง
+    snoozedNotifIds.value = saved && saved.date === getLocalDateString() && Array.isArray(saved.ids) ? saved.ids : []
+  } catch {
+    snoozedNotifIds.value = [] // อ่านไม่ได้ก็ไม่เป็นไร แค่อาจเด้งซ้ำ
+  }
+}
+
+function snoozeNotif(id: number) {
+  snoozedNotifIds.value = [...snoozedNotifIds.value, id]
+  try {
+    localStorage.setItem(snoozeStorageKey.value, JSON.stringify({ date: getLocalDateString(), ids: snoozedNotifIds.value }))
+  } catch {
+    // เก็บไม่ได้ก็ไม่เป็นไร
+  }
+}
+
 // ตรวจเงื่อนไขทั้งหมด -> ลงกล่องแจ้งเตือนทุกอัน -> เลือกป๊อปอัพ "อันสำคัญสุดที่ยังไม่อ่าน" มาเด้งหนึ่งอัน
 async function runNotifications() {
   const id = profileId.value
@@ -523,12 +553,16 @@ async function runNotifications() {
         hasPeriodData: hasPeriodData.value,
         goalTitles: activeGoals.value.map(g => g.title)
       })
+      // เรื่องจบแล้ว (ชนิดไหนไม่มีผู้สมัครเลย) -> ตั้งอ่านแล้วกับแถวค้างของชนิดนั้นอัตโนมัติ
+      await resolveFinished(id, candidates.map(c => c.code), types)
+      loadSnoozedNotifs()
       let chosen: NotifPopup | null = null
       for (const cand of candidates) { // เรียงตามลำดับความสำคัญแล้ว
         const row = await recordNotification(id, cand, types)
         const type = types.get(cand.code)
         // ไม่มีชื่อปุ่มหลัก = ไม่เด้ง (แต่ยังอยู่ในกล่อง)
-        if (chosen || !row || row.read_at || !type?.primary_label?.trim()) continue
+        // ข้ามแถวที่ถูกเลื่อนไว้วันนี้ (ยังอยู่ในกล่อง แค่ไม่เด้ง)
+        if (chosen || !row || row.read_at || snoozedNotifIds.value.includes(row.id) || !type?.primary_label?.trim()) continue
         chosen = {
           code: cand.code,
           rowId: row.id,
@@ -571,7 +605,9 @@ async function finishNotifPopup(action: 'primary' | 'secondary' | 'close') {
     if (p.code === 'guide_followup' && action !== 'close') {
       await saveGuideFeltBetter(p.refId, action === 'primary')
     }
-    await markRead(p.rowId)
+    // ปุ่มที่เป็น "เลื่อนไว้ก่อน" = ไม่ตั้งอ่านแล้ว แค่จำว่าวันนี้ไม่เด้งซ้ำ / ปุ่มอื่น (คำตอบ/รับทราบ/ปุ่มหลัก) ตั้งอ่านแล้วเหมือนเดิม
+    if (action !== 'primary' && NOTIF_DEFER_ACTIONS[p.code]?.includes(action)) snoozeNotif(p.rowId)
+    else await markRead(p.rowId)
   } finally {
     notifActing = false
   }

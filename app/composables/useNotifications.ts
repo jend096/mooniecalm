@@ -23,6 +23,15 @@ export interface NotificationItem extends NotificationRow {
   links_to_screen: string | null
 }
 
+// ชนิดที่ "เคลียร์เองได้" เมื่อเรื่องจบแล้ว (ไม่รวมประจำเดือนขาดหาย missed_period_* และป๊อปอัพประจำเดือนเดิม 3 ชนิด)
+export const RESOLVABLE_CODES = [
+  'checkin_reminder',
+  'snack_followup',
+  'guide_followup',
+  'severe_pain_recheck',
+  'goal_cycle_ready_to_claim'
+]
+
 const LOG_COLUMNS = 'id, user_id, notification_type_id, sent_at, dedupe_key, title, message, read_at'
 
 export function useNotifications() {
@@ -148,6 +157,33 @@ export function useNotifications() {
     }
   }
 
+  // เคลียร์อัตโนมัติ: ชนิดไหนใน RESOLVABLE_CODES ที่ "ไม่มีผู้สมัครเลย" ในรอบนี้ (เรื่องจบแล้ว) ตั้งอ่านแล้วกับแถวที่ยังไม่อ่านของชนิดนั้น
+  // activeCodes = รหัสชนิดที่ยังเข้าเงื่อนไขอยู่ / types = ข้อความชนิดทั้งหมด (ไว้แปลงรหัสเป็น notification_type_id)
+  // อัปเดตเฉพาะแถวที่ user_id ตรง + ยังไม่อ่าน + ชนิดตรง / พลาดแล้วเงียบๆ ข้าม
+  async function resolveFinished(
+    profileId: number | null,
+    activeCodes: string[],
+    types: Map<string, NotificationType>
+  ) {
+    if (profileId === null) return
+    try {
+      const typeIds = RESOLVABLE_CODES
+        .filter(code => !activeCodes.includes(code))
+        .map(code => types.get(code)?.id)
+        .filter((id): id is number => typeof id === 'number')
+      if (typeIds.length === 0) return
+      const authed = await getAuthedSupabaseClient()
+      await authed
+        .from('notification_log')
+        .update({ read_at: new Date().toISOString() })
+        .eq('user_id', profileId)
+        .is('read_at', null)
+        .in('notification_type_id', typeIds)
+    } catch {
+      // ข้ามเงียบๆ
+    }
+  }
+
   // อ่านทั้งหมด: เฉพาะแถวของผู้ใช้นี้ที่ยังไม่อ่าน
   async function markAllRead(profileId: number | null) {
     if (profileId === null) return
@@ -166,5 +202,5 @@ export function useNotifications() {
     }
   }
 
-  return { unreadCount, busy, resetUnread, refreshUnread, listNotifications, recordNotification, markRead, markAllRead }
+  return { unreadCount, busy, resetUnread, refreshUnread, listNotifications, recordNotification, markRead, markAllRead, resolveFinished }
 }
