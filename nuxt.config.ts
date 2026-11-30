@@ -4,6 +4,13 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   modules: ['@nuxtjs/tailwindcss', '@pinia/nuxt', '@nuxtjs/supabase'],
   css: ['~/assets/css/tokens.css', '~/assets/css/buttons.css', '~/assets/css/press.css'],
+  // กุญแจสาธารณะของ Web Push (VAPID public key) อ่านจากตัวแปร NUXT_PUBLIC_VAPID_PUBLIC_KEY ในไฟล์ .env
+  // ส่วนกุญแจส่วนตัว (private key) ห้ามใส่ที่นี่หรือในโค้ด เก็บใน Supabase Secrets ฝั่งเซิร์ฟเวอร์เท่านั้น
+  runtimeConfig: {
+    public: {
+      vapidPublicKey: ''
+    }
+  },
   supabase: {
     useSsrCookies: false,
     redirectOptions: {
