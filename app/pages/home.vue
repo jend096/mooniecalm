@@ -883,8 +883,18 @@ function goToCheckin() {
         <!-- แถวบน: ชื่อเดือน (ซ้าย) + ปุ่มเปิดหน้าปฏิทินเต็ม (ขวา) -->
         <div class="mt-[19px] flex items-center justify-between gap-3 pl-[47px] pr-[36px]">
           <p class="text-base font-semibold">{{ visibleMonthLabel }}</p>
-          <div class="flex items-center gap-2">
-            <!-- กระดิ่งแจ้งเตือน: วางข้างปุ่มปฏิทิน (ขนาดและสไตล์เดียวกัน) ตัวเลขแดงมุมขวาบน -->
+          <div class="flex items-center gap-3">
+            <!-- ปุ่มปฏิทินอยู่ซ้าย กระดิ่งแจ้งเตือนอยู่ขวาสุด ห่างกัน 12px (gap-3) ตามฟิกม่า ตัวเลขแดงอยู่มุมขวาบนของกระดิ่ง -->
+            <button
+              type="button"
+              class="flex h-[42px] items-center gap-[5px] rounded-[35px] border border-moon-pink-soft bg-moon-card py-[5px] pl-[5px] pr-3 text-sm font-medium transition active:scale-95"
+              @click="navigateTo('/calendar')"
+            >
+              <span class="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-moon-chip">
+                <FaIcon name="calendar-days-regular" class="h-[15px] w-[13px] text-moon-period" />
+              </span>
+              ปฏิทิน
+            </button>
             <button
               type="button"
               class="relative flex h-[42px] w-[42px] items-center justify-center rounded-full border border-moon-pink-soft bg-moon-card transition active:scale-95"
@@ -898,16 +908,6 @@ function goToCheckin() {
                 v-if="unreadCount > 0"
                 class="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-moon-period px-1 text-[10px] font-semibold leading-none text-moon-on-ink"
               >{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
-            </button>
-            <button
-              type="button"
-              class="flex h-[42px] items-center gap-[5px] rounded-[35px] border border-moon-pink-soft bg-moon-card py-[5px] pl-[5px] pr-3 text-sm font-medium transition active:scale-95"
-              @click="navigateTo('/calendar')"
-            >
-              <span class="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-moon-chip">
-                <FaIcon name="calendar-days-regular" class="h-[15px] w-[13px] text-moon-period" />
-              </span>
-              ปฏิทิน
             </button>
           </div>
         </div>

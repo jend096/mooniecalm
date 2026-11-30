@@ -94,18 +94,22 @@ async function readAll() {
 
 <template>
   <div v-if="!isLoading" class="flex min-h-dvh flex-col bg-gradient-to-b from-moon-bg to-moon-bg-end pb-10 text-moon-ink">
-    <!-- หัวหน้า: ย้อนกลับ / ชื่อหน้า / อ่านทั้งหมด (pr-[76px] เว้นที่ให้โลโก้มุมขวาบนที่ BrandCorner วางไว้) -->
-    <header class="flex h-[88px] items-end gap-3 px-[20px] pb-3 pr-[76px]">
+    <!-- หัวหน้า: ย้อนกลับ / ชื่อหน้า / อ่านทั้งหมด
+         วางเหมือนหน้าอื่น: ปุ่มย้อนกลับห่างซ้าย 24px ห่างบน 24px สูง 40px (กึ่งกลางอยู่ที่ 44px จากขอบบนเท่าโลโก้)
+         pr-[76px] เว้นที่ให้โลโก้มุมขวาบนที่ BrandCorner วางไว้ / pb-6 ทำให้หัวสูง 88px เท่าเดิม เนื้อหาด้านล่างไม่ขยับ -->
+    <header class="flex items-center gap-3 pb-6 pl-6 pr-[76px] pt-6">
       <button
         type="button"
         aria-label="กลับหน้าหลัก"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-moon-gray transition active:scale-90"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-moon-gray shadow-[0_4px_6px_rgba(0,0,0,0.12)] transition active:scale-90"
         @click="navigateTo('/home')"
       >
         <FaIcon name="chevron-left" class="h-[14px] w-2" />
       </button>
       <h1 class="text-lg font-semibold">แจ้งเตือน</h1>
+      <!-- ไม่มีแจ้งเตือนเลย = ซ่อนทั้งปุ่ม / มีแต่อ่านครบแล้ว = แสดงเป็นสีเทากดไม่ได้ (ชื่อหน้ากับปุ่มย้อนกลับไม่ขยับ เพราะปุ่มนี้อยู่ชิดขวา) -->
       <button
+        v-if="items.length > 0"
         type="button"
         class="ml-auto text-sm font-medium text-moon-period transition active:scale-95 disabled:text-moon-muted/50"
         :disabled="!hasUnread || busy"
