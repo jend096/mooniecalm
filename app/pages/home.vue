@@ -8,7 +8,8 @@ import { daysBetween, estimateCycleLength, dropStrayRows, estimatePeriodLength, 
 import { isCycleFinished } from '~/utils/goal-claim'
 import { logPeriodStart } from '~/utils/log-period-start'
 // แจ้งเตือนในแอป (ป๊อปอัพ + กระดิ่ง): ตรรกะอยู่ที่ notification-rules.ts / กล่องแจ้งเตือนอยู่ที่ useNotifications.ts
-import { collectCandidates, loadNotificationTypes } from '~/utils/notification-rules'
+import { collectCandidates, fillTemplate, loadNotificationTypes } from '~/utils/notification-rules'
+import type { NotificationType } from '~/utils/notification-rules'
 import { useNotifications } from '~/composables/useNotifications'
 // ตัวจำข้อมูลสั้นๆ: กลับมาหน้านี้ภายใน 30 วิ -> โชว์ข้อมูลเดิมทันที แล้วแอบดึงของใหม่ตามหลัง
 import { clearPageCache, readPageCache, toCacheJson, writePageCache, writeProfileId } from '~/utils/page-cache'
@@ -287,7 +288,8 @@ async function onPeriodChanged(text: string) {
 }
 
 // ---------- ป๊อปอัพถามผู้ใช้ (หมดหรือยัง / มาหรือยัง / ใกล้ถึงรอบ) ----------
-// ข้อความของแต่ละป๊อปอัพ (เนื้อหาตรงกับตาราง notification_types ใช้ code เดียวกัน ทีหลังผูกแจ้งเตือนจริงได้ง่าย)
+// ข้อความ "สำรอง" ของแต่ละป๊อปอัพ (เนื้อหาตรงกับตาราง notification_types ใช้ code เดียวกัน)
+// ปกติใช้ข้อความจากฐานข้อมูลก่อน (ดู promptCopyFor ด้านล่าง) ใช้ตัวนี้เมื่อโหลดจากฐานข้อมูลไม่ได้หรือค่าหายไป ห้ามลบ
 const PROMPT_COPY: Record<
   PeriodPromptCode,
   (days?: number) => { title: string, message: string, primaryLabel: string, secondaryLabel?: string }
@@ -353,8 +355,40 @@ const visiblePrompt = computed(() => {
   const prompt = currentPrompt.value
   if (isLoading.value || selectedDate.value || !prompt) return null
   if (dismissedPromptCodes.value.includes(prompt.code)) return null
-  return { code: prompt.code, ...PROMPT_COPY[prompt.code](prompt.days) }
+  return { code: prompt.code, ...promptCopyFor(prompt.code, prompt.days) }
 })
+
+// ข้อความป๊อปอัพประจำเดือนจากตาราง notification_types (โหลดแบบไม่รอ ตอนเปิดหน้า)
+const periodTypes = ref<Map<string, NotificationType>>(new Map())
+async function loadPeriodPromptTypes() {
+  try {
+    const authed = await getAuthedSupabaseClient()
+    periodTypes.value = await loadNotificationTypes(authed)
+  } catch {
+    // โหลดไม่ได้ก็ใช้ข้อความสำรอง PROMPT_COPY
+  }
+}
+
+// ข้อความที่ "ล็อกไว้" ของป๊อปอัพที่ขึ้นแล้ว: ขึ้นด้วยข้อความไหนก็ใช้อันนั้นต่อไป ไม่เปลี่ยนกลางจอแม้ฐานข้อมูลโหลดเสร็จทีหลังหรือถูกแก้
+// (ไม่ต้องเป็น ref เพราะเขียนครั้งเดียวตอนป๊อปอัพขึ้น)
+const lockedPromptCopy: Record<string, ReturnType<typeof PROMPT_COPY.period_end_popup>> = {}
+
+// เลือกข้อความ: ใช้ของฐานข้อมูลถ้ามี title / message / ชื่อปุ่มหลักครบ ไม่งั้นใช้ PROMPT_COPY
+// secondary_label ว่าง (NULL) = ไม่มีปุ่มรอง / {days} แทนด้วยจำนวนวันที่คำนวณไว้
+function promptCopyFor(code: PeriodPromptCode, days?: number) {
+  const locked = lockedPromptCopy[code]
+  if (locked) return locked
+  const type = periodTypes.value.get(code)
+  const vars = { days: days ?? '' }
+  const title = fillTemplate(type?.title, vars).trim()
+  const message = fillTemplate(type?.message_template, vars).trim()
+  const primaryLabel = type?.primary_label?.trim()
+  const copy = title && message && primaryLabel
+    ? { title, message, primaryLabel, secondaryLabel: type?.secondary_label?.trim() || undefined }
+    : PROMPT_COPY[code](days)
+  lockedPromptCopy[code] = copy
+  return copy
+}
 
 // ผู้ใช้กด "หมดแล้ว" -> บันทึกวันหมดเป็นวันนี้ลงรอบล่าสุด
 async function confirmPeriodEndToday() {
@@ -412,7 +446,7 @@ function onPromptSecondary() {
 // ---------- แจ้งเตือนในแอป (นอกจากป๊อปอัพประจำเดือนเดิมด้านบน) ----------
 const { unreadCount, resetUnread, refreshUnread, recordNotification, markRead } = useNotifications()
 
-// ป๊อปอัพประจำเดือนเดิม: ตอนขึ้นป๊อปอัพ เก็บลงกล่องแจ้งเตือนด้วย (ข้อความใช้ PROMPT_COPY เดิม) แล้วจำไว้ว่าแถวไหน เพื่อตั้งอ่านแล้วตอนกดปุ่ม
+// ป๊อปอัพประจำเดือนเดิม: ตอนขึ้นป๊อปอัพ เก็บลงกล่องแจ้งเตือนด้วย (ข้อความที่ผู้ใช้เห็นจริง จากฐานข้อมูลหรือ PROMPT_COPY สำรอง) แล้วจำไว้ว่าแถวไหน เพื่อตั้งอ่านแล้วตอนกดปุ่ม
 const periodNotifJobs: Record<string, Promise<number | null>> = {}
 watch(visiblePrompt, (prompt) => {
   if (!prompt || profileId.value === null || periodNotifJobs[prompt.code]) return
@@ -670,6 +704,7 @@ onMounted(async () => {
   }
 
   const authed = await getAuthedSupabaseClient()
+  void loadPeriodPromptTypes() // ข้อความป๊อปอัพประจำเดือนจากฐานข้อมูล: โหลดคู่ไปเลย ไม่รอ (ยังไม่มาก็ใช้ข้อความสำรอง)
 
   const { data: profile, error: profileError } = await authed
     .from('user_profiles')
