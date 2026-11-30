@@ -102,7 +102,8 @@ async function checkCheckinReminder(c: CheckContext): Promise<NotificationCandid
     .eq('user_id', c.profileId)
     .eq('checkin_date', c.today)
     .limit(1)
-  if (error || (data ?? []).length > 0) return null
+  if (error) throw error // query พลาด = ตรวจพลาด (ไม่ใช่เงื่อนไขไม่เป็นจริง)
+  if ((data ?? []).length > 0) return null
   return { code: 'checkin_reminder', dedupeKey: `checkin_reminder:${c.today}`, vars: {} }
 }
 
@@ -116,8 +117,9 @@ async function checkSnackFollowup(c: CheckContext): Promise<NotificationCandidat
     .is('eaten_at', null)
     .order('id', { ascending: false })
     .limit(1)
+  if (error) throw error
   const row = (data ?? [])[0] as { id: number } | undefined
-  if (error || !row) return null
+  if (!row) return null
   return { code: 'snack_followup', dedupeKey: `snack_followup:${row.id}`, vars: {}, refId: row.id }
 }
 
@@ -132,8 +134,9 @@ async function checkGuideFollowup(c: CheckContext): Promise<NotificationCandidat
     .is('felt_better', null)
     .order('done_at', { ascending: false })
     .limit(1)
+  if (error) throw error
   const row = (data ?? [])[0] as { id: number } | undefined
-  if (error || !row) return null
+  if (!row) return null
   return { code: 'guide_followup', dedupeKey: `guide_followup:${row.id}`, vars: {}, refId: row.id }
 }
 
@@ -151,8 +154,9 @@ async function checkSeverePain(c: CheckContext): Promise<NotificationCandidate |
     .eq('user_id', c.profileId)
     .order('logged_at', { ascending: false })
     .limit(1)
+  if (error) throw error
   const row = (data ?? [])[0] as { id: number, pain_level: number | null, logged_at: string } | undefined
-  if (error || !row || (row.pain_level ?? 0) < SEVERE_PAIN_LEVEL) return null
+  if (!row || (row.pain_level ?? 0) < SEVERE_PAIN_LEVEL) return null
   const loggedMs = Date.parse(row.logged_at)
   if (Number.isNaN(loggedMs)) return null
   const age = Date.now() - loggedMs
@@ -181,8 +185,9 @@ async function checkGoalReady(c: CheckContext): Promise<NotificationCandidate | 
     .is('claimed_at', null)
     .order('cycle_start_date', { ascending: false })
     .limit(1)
+  if (error) throw error
   const row = (data ?? [])[0] as { id: number, cycle_end_date: string | null } | undefined
-  if (error || !row || !isCycleFinished(row.cycle_end_date, c.today)) return null
+  if (!row || !isCycleFinished(row.cycle_end_date, c.today)) return null
   return {
     code: 'goal_cycle_ready_to_claim',
     dedupeKey: `goal_cycle_ready_to_claim:${row.id}`,
@@ -192,7 +197,8 @@ async function checkGoalReady(c: CheckContext): Promise<NotificationCandidate | 
 }
 
 // รันทุกเงื่อนไขครั้งเดียว (ตอนเปิดหน้า home) คืนรายการผู้สมัครเรียงตามลำดับความสำคัญ
-// ตัวไหนพังก็ข้ามเฉพาะตัวนั้น
+// ตัวไหนพังก็ข้ามเฉพาะตัวนั้น และบอกใน failedCodes ว่าชนิดไหน "ตรวจพลาด" (query error หรือโยน exception)
+// ชนิดที่ query สำเร็จแต่ไม่เข้าเงื่อนไข ไม่อยู่ใน failedCodes (ถือว่าไม่มีผู้สมัครตามปกติ)
 export async function collectCandidates(input: {
   authed: SupabaseClient
   profileId: number
@@ -200,23 +206,26 @@ export async function collectCandidates(input: {
   cycleDays: number
   hasPeriodData: boolean
   goalTitles: string[]
-}): Promise<NotificationCandidate[]> {
+}): Promise<{ candidates: NotificationCandidate[], failedCodes: string[] }> {
   const c: CheckContext = { ...input, today: getLocalDateString() }
-  const safe = async (fn: () => Promise<NotificationCandidate | null> | NotificationCandidate | null) => {
+  const failedCodes: string[] = []
+  const safe = async (code: string, fn: () => Promise<NotificationCandidate | null> | NotificationCandidate | null) => {
     try {
       return await fn()
     } catch {
+      failedCodes.push(code)
       return null
     }
   }
   const results = await Promise.all([
-    safe(() => checkSeverePain(c)),
-    safe(() => checkMissedPeriod(c)),
-    safe(() => checkGoalReady(c)),
-    safe(() => checkGuideFollowup(c)),
-    safe(() => checkSnackFollowup(c)),
-    safe(() => checkCheckinReminder(c))
+    safe('severe_pain_recheck', () => checkSeverePain(c)),
+    safe('missed_period', () => checkMissedPeriod(c)),
+    safe('goal_cycle_ready_to_claim', () => checkGoalReady(c)),
+    safe('guide_followup', () => checkGuideFollowup(c)),
+    safe('snack_followup', () => checkSnackFollowup(c)),
+    safe('checkin_reminder', () => checkCheckinReminder(c))
   ])
   const found = results.filter((r): r is NotificationCandidate => !!r)
-  return found.sort((a, b) => NOTIFICATION_PRIORITY.indexOf(a.code) - NOTIFICATION_PRIORITY.indexOf(b.code))
+  const candidates = found.sort((a, b) => NOTIFICATION_PRIORITY.indexOf(a.code) - NOTIFICATION_PRIORITY.indexOf(b.code))
+  return { candidates, failedCodes }
 }

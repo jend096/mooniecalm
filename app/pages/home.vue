@@ -545,7 +545,7 @@ async function runNotifications() {
     const authed = await getAuthedSupabaseClient()
     const types = await loadNotificationTypes(authed)
     if (types.size > 0) {
-      const candidates = await collectCandidates({
+      const { candidates, failedCodes } = await collectCandidates({
         authed,
         profileId: id,
         allRows: allRows.value,
@@ -554,7 +554,8 @@ async function runNotifications() {
         goalTitles: activeGoals.value.map(g => g.title)
       })
       // เรื่องจบแล้ว (ชนิดไหนไม่มีผู้สมัครเลย) -> ตั้งอ่านแล้วกับแถวค้างของชนิดนั้นอัตโนมัติ
-      await resolveFinished(id, candidates.map(c => c.code), types)
+      // ชนิดที่ "ตรวจพลาด" นับเป็นยังไม่จบ (ไม่เคลียร์) เพราะไม่รู้ว่าเงื่อนไขจริงๆ เป็นอย่างไร
+      await resolveFinished(id, [...candidates.map(c => c.code), ...failedCodes], types)
       loadSnoozedNotifs()
       let chosen: NotifPopup | null = null
       for (const cand of candidates) { // เรียงตามลำดับความสำคัญแล้ว
