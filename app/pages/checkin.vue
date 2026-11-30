@@ -243,7 +243,7 @@
       title="ทำแล้วรู้สึกยังไงบ้าง"
       :message="askingGuide.title"
       primary-label="รู้สึกดีขึ้น"
-      secondary-label="เฉยๆ / ยังไม่ดีขึ้น"
+      secondary-label="เฉยๆ"
       closable
       @primary="answerGuideFeeling(true)"
       @secondary="answerGuideFeeling(false)"
@@ -279,8 +279,8 @@
       v-if="askingSnack"
       title="กินแล้วรู้สึกยังไงบ้าง"
       :message="askingSnack.name"
-      primary-label="สบายตัว / ถูกใจ"
-      secondary-label="เฉยๆ / ยังไม่ดีขึ้น"
+      primary-label="ถูกใจ"
+      secondary-label="เฉยๆ"
       closable
       @primary="answerFeeling(true)"
       @secondary="answerFeeling(false)"
@@ -562,7 +562,7 @@ async function markGuideDone(guide: TodayGuide, el?: HTMLElement) {
   await pendingSave
 }
 
-// ตอบความรู้สึก: true = ดีขึ้น, false = เฉยๆ/ยังไม่ดีขึ้น
+// ตอบความรู้สึก: true = ดีขึ้น, false = เฉยๆ
 async function answerGuideFeeling(better: boolean) {
   const guide = askingGuide.value
   if (!guide) return
@@ -669,7 +669,7 @@ async function markEaten(snack: TodaySnack, el?: HTMLElement) {
   await pendingSave
 }
 
-// ตอบความรู้สึก: true = สบายตัว/ถูกใจ, false = เฉยๆ
+// ตอบความรู้สึก: true = ถูกใจ, false = เฉยๆ
 async function answerFeeling(better: boolean) {
   const snack = askingSnack.value
   if (!snack) return
@@ -760,7 +760,7 @@ const timelineDone = computed<TimelineItem[]>(() => {
       kind: 'snack',
       time: s.eatenTime,
       title: s.name,
-      lines: s.feltBetter === null ? [] : [s.feltBetter ? 'กินแล้ว · สบายตัว' : 'กินแล้ว · เฉยๆ'],
+      lines: s.feltBetter === null ? [] : [s.feltBetter ? 'กินแล้ว · ถูกใจ' : 'กินแล้ว · เฉยๆ'],
       needsFeeling: s.feltBetter === null,
       onFeeling: () => { askingSnack.value = s },
       readLabel: 'ดูรายละเอียด ›',
