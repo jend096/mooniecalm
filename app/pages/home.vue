@@ -11,6 +11,11 @@ import { logPeriodStart } from '~/utils/log-period-start'
 import { collectCandidates, fillTemplate, loadNotificationTypes } from '~/utils/notification-rules'
 import type { NotificationType } from '~/utils/notification-rules'
 import { useNotifications } from '~/composables/useNotifications'
+// ขอสิทธิ์แจ้งเตือนแบบพุช (กล่องถาม + ตัวช่วยพุช + ค่าที่จำไว้ในเครื่อง)
+import { usePush } from '~/composables/usePush'
+import { useInstallApp } from '~/utils/use-install-app'
+import { isPushTurnedOffByUser, markPushAskLater, shouldAskPush } from '~/utils/push-prefs'
+import type { PushDialogMode } from '~/utils/push-prefs'
 // ตัวจำข้อมูลสั้นๆ: กลับมาหน้านี้ภายใน 30 วิ -> โชว์ข้อมูลเดิมทันที แล้วแอบดึงของใหม่ตามหลัง
 import { clearPageCache, readPageCache, toCacheJson, writePageCache, writeProfileId } from '~/utils/page-cache'
 
@@ -583,6 +588,7 @@ async function runNotifications() {
     // แจ้งเตือนพลาดก็ไม่เป็นไร หน้า home ทำงานต่อตามปกติ
   }
   await refreshUnread(id)
+  void maybeAskPush() // ถามเรื่องพุชหลังแจ้งเตือนเดิมทำงานเสร็จ (ถ้ามีป๊อปอัพขึ้นแล้วจะข้ามรอบนี้)
 }
 
 // บันทึกคำตอบ "รู้สึกดีขึ้นไหม" ของคู่มือ (พลาดก็ข้ามเงียบๆ)
@@ -615,6 +621,62 @@ async function finishNotifPopup(action: 'primary' | 'secondary' | 'close') {
   notifPopup.value = null
   void refreshUnread(profileId.value)
   if (action === 'primary' && p.link) navigateTo(p.link)
+}
+
+// ---------- ขอสิทธิ์แจ้งเตือนแบบพุช ----------
+// ขึ้นกล่องถามเองที่หน้านี้ เมื่อ: ล็อกอินแล้ว + เลือกตัวละครแล้ว + สิทธิ์ยังเป็น default + ไม่มีป๊อปอัพอื่นขึ้นอยู่
+// ถ้ามีป๊อปอัพขึ้นอยู่ ข้ามรอบนั้นโดยไม่นับว่าถามแล้ว (กด "ไว้ทีหลัง" เท่านั้นที่นับ ดูกติกาใน app/utils/push-prefs.ts)
+const { supported: pushSupported, permission: pushPermission, subscribed: pushSubscribed, refreshStatus: refreshPushStatus, subscribe: pushSubscribe } = usePush()
+const { isIos, isInstalled } = useInstallApp()
+const pushDialogMode = ref<PushDialogMode | null>(null)
+const pushError = ref('')
+// กล่องพุชแสดงเมื่อไม่มีป๊อปอัพอื่นอยู่ (ป๊อปอัพอื่นมาก่อนเสมอ)
+const showPushDialog = computed(() => (visiblePrompt.value || notifPopup.value || selectedDate.value ? null : pushDialogMode.value))
+
+async function maybeAskPush() {
+  const id = profileId.value
+  if (id === null || pushDialogMode.value) return
+  await refreshPushStatus()
+
+  // สิทธิ์ granted แล้วแต่เครื่องนี้ยังไม่ได้สมัคร (เช่นเปลี่ยนเครื่อง) -> สมัครเงียบๆ ยกเว้นผู้ใช้เคยปิดเองจากหน้าแจ้งเตือน
+  if (pushSupported.value && pushPermission.value === 'granted') {
+    if (!pushSubscribed.value && !isPushTurnedOffByUser(id)) void pushSubscribe()
+    return
+  }
+
+  // ถามเองได้เฉพาะตอนมีตัวละครแล้ว / เคยกด "ไว้ทีหลัง" ครบตามกติกาแล้วก็หยุดถาม
+  if (!avatarState.value.body_color || !shouldAskPush(id)) return
+  // มีป๊อปอัพอื่นขึ้นอยู่ -> ข้ามรอบนี้ ไม่นับว่าถามแล้ว
+  if (visiblePrompt.value || notifPopup.value || selectedDate.value) return
+
+  if (pushSupported.value) {
+    if (pushPermission.value === 'default') pushDialogMode.value = 'ask' // denied ห้ามขึ้นเอง
+  } else if (isIos.value && !isInstalled.value) {
+    pushDialogMode.value = 'install' // iPhone ที่ยังไม่ได้ติดตั้งแอป
+  }
+  // เครื่องไม่รองรับและไม่ใช่กรณี iPhone = ไม่ขึ้นอะไร
+}
+
+// กดปุ่มหลัก: subscribe() ต้องเป็นคำสั่งแรกสุด (ห้ามมี await คั่นก่อน เพื่อให้เบราว์เซอร์ยังนับเป็นการกดของผู้ใช้)
+function onPushSubscribe() {
+  const pending = pushSubscribe()
+  pushError.value = ''
+  void pending.then((res) => {
+    if (res.ok) {
+      pushDialogMode.value = null
+    } else if (pushPermission.value === 'denied') {
+      pushDialogMode.value = 'denied' // เพิ่งกดไม่อนุญาต -> เปลี่ยนเป็นกล่องบอกวิธีเปิด
+    } else {
+      pushError.value = res.message // ไม่ให้เงียบ แสดงเป็นข้อความเล็กในกล่อง
+    }
+  })
+}
+
+// กด "ไว้ทีหลัง" (ทั้งกล่องชั้นของแอปและกล่องติดตั้งบน iPhone): จำเวลาไว้ ถามซ้ำตามกติกา
+function onPushLater() {
+  if (profileId.value !== null) markPushAskLater(profileId.value)
+  pushDialogMode.value = null
+  pushError.value = ''
 }
 
 // ---------- ผู้ใช้ที่ยังไม่มีวันที่ประจำเดือนล่าสุดในฐานข้อมูล ----------
@@ -1249,6 +1311,16 @@ function goToCheckin() {
       @primary="finishNotifPopup('primary')"
       @secondary="finishNotifPopup('secondary')"
       @close="finishNotifPopup('close')"
+    />
+
+    <!-- กล่องถามเปิดแจ้งเตือนแบบพุช (ขึ้นเมื่อไม่มีป๊อปอัพอื่นอยู่) -->
+    <PushPermissionDialog
+      v-if="showPushDialog"
+      :mode="showPushDialog"
+      :error="pushError"
+      @subscribe="onPushSubscribe"
+      @later="onPushLater"
+      @close="pushDialogMode = null"
     />
 
     <!-- เมนูที่เด้งขึ้นมาตอนกดวันในแถบ -->

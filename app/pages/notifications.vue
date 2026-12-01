@@ -8,6 +8,10 @@ import { readProfileId, writeProfileId } from '~/utils/page-cache'
 import { getLocalDateString } from '~/utils/date-helpers'
 import { useNotifications } from '~/composables/useNotifications'
 import type { NotificationItem } from '~/composables/useNotifications'
+import { usePush } from '~/composables/usePush'
+import { useInstallApp } from '~/utils/use-install-app'
+import { setPushTurnedOffByUser } from '~/utils/push-prefs'
+import type { PushDialogMode } from '~/utils/push-prefs'
 
 const { busy, refreshUnread, listNotifications, markRead } = useNotifications()
 
@@ -75,8 +79,50 @@ onMounted(async () => {
     }
   }
   await load()
+  await refreshPushStatus()
   isLoading.value = false
 })
+
+// ---------- สวิตช์ "แจ้งเตือนเมื่อปิดแอป" (พุช) ----------
+const { supported: pushSupported, permission: pushPermission, subscribed: pushSubscribed, busy: pushBusy, refreshStatus: refreshPushStatus, subscribe: pushSubscribe, unsubscribe: pushUnsubscribe } = usePush()
+const { isIos, isInstalled } = useInstallApp()
+const pushDialogMode = ref<PushDialogMode | null>(null) // กล่องที่เปิดอยู่ (ไม่มี = ปิด)
+const pushError = ref('') // ข้อความตอนสมัคร/ยกเลิกไม่สำเร็จ แสดงใต้สวิตช์
+
+// iPhone ที่ยังไม่ได้ติดตั้งแอป: เบราว์เซอร์ไม่รองรับพุชจนกว่าจะติดตั้งลงหน้าจอโฮม
+const needsInstall = computed(() => isIos.value && !pushSupported.value && !isInstalled.value)
+const pushOn = computed(() => pushSupported.value && pushPermission.value === 'granted' && pushSubscribed.value)
+const pushStatusText = computed(() => {
+  if (pushPermission.value === 'denied') return 'ถูกบล็อก'
+  if (pushOn.value) return 'เปิดอยู่'
+  if (!pushSupported.value && !needsInstall.value) return 'เครื่องนี้ยังไม่รองรับ'
+  return 'ปิดอยู่'
+})
+
+function onPushToggle() {
+  if (pushBusy.value) return
+  pushError.value = ''
+  // ลำดับ: ต้องติดตั้งก่อน -> ถูกบล็อก -> ไม่รองรับ -> ปิดอยู่ (เปิด) -> เปิดอยู่ (ปิด)
+  if (needsInstall.value) { pushDialogMode.value = 'install'; return }
+  if (pushPermission.value === 'denied') { pushDialogMode.value = 'denied'; return }
+  if (!pushSupported.value) { pushError.value = 'เครื่องนี้ยังไม่รองรับการแจ้งเตือนแบบพุช'; return }
+
+  if (pushOn.value) {
+    void pushUnsubscribe().then((res) => {
+      if (res.ok) { if (profileId.value !== null) setPushTurnedOffByUser(profileId.value, true) } // จำว่าผู้ใช้ปิดเอง
+      else pushError.value = res.message
+    })
+    return
+  }
+
+  // เปิด: subscribe() ต้องเป็นคำสั่งแรกสุดของการกด (ห้ามมี await คั่นก่อน) ไม่ต้องขึ้นกล่องถามซ้ำ
+  const pending = pushSubscribe()
+  void pending.then((res) => {
+    if (res.ok) { if (profileId.value !== null) setPushTurnedOffByUser(profileId.value, false) }
+    else if (pushPermission.value === 'denied') pushDialogMode.value = 'denied' // เพิ่งกดไม่อนุญาต
+    else pushError.value = res.message
+  })
+}
 
 // กดการ์ด: ตั้งอ่านแล้ว (พลาดก็ข้าม) แล้วไปหน้าของชนิดนั้น
 async function openItem(item: NotificationItem) {
@@ -106,6 +152,33 @@ async function openItem(item: NotificationItem) {
       </button>
       <h1 class="text-lg font-semibold">แจ้งเตือน</h1>
     </header>
+
+    <!-- สวิตช์แจ้งเตือนเมื่อปิดแอป (พุช) สไตล์เรียบเหมือนการ์ดในหน้านี้ -->
+    <div class="px-[20px]">
+      <div class="flex items-center gap-3 rounded-[18px] border border-moon-chip bg-moon-card px-4 py-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-base font-semibold leading-6">แจ้งเตือนเมื่อปิดแอป</p>
+          <p class="text-sm text-moon-muted">{{ pushStatusText }}</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="pushOn"
+          aria-label="แจ้งเตือนเมื่อปิดแอป"
+          :disabled="pushBusy"
+          class="relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60"
+          :class="pushOn ? 'bg-moon-coral' : 'bg-moon-placeholder'"
+          @click="onPushToggle"
+        >
+          <span
+            class="absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform"
+            :class="pushOn ? 'translate-x-5' : ''"
+          />
+        </button>
+      </div>
+      <!-- ข้อความตอนไม่สำเร็จ (ไม่ให้เงียบ) -->
+      <p v-if="pushError" class="mt-2 px-1 text-xs text-moon-error">{{ pushError }}</p>
+    </div>
 
     <!-- ยังไม่มีแจ้งเตือน -->
     <div v-if="items.length === 0" class="flex flex-1 flex-col items-center justify-center px-10 text-center">
@@ -141,6 +214,14 @@ async function openItem(item: NotificationItem) {
         </div>
       </section>
     </div>
+
+  <!-- กล่องบอกให้ติดตั้งแอป / วิธีเปิดแจ้งเตือนที่ถูกบล็อก (ไว้ทีหลัง/ปิด = ปิดกล่อง) -->
+  <PushPermissionDialog
+    v-if="pushDialogMode"
+    :mode="pushDialogMode"
+    @later="pushDialogMode = null"
+    @close="pushDialogMode = null"
+  />
   </div>
 
   <LoadingOverlay v-else />
