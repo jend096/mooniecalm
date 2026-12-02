@@ -542,10 +542,61 @@ function snoozeNotif(id: number) {
   }
 }
 
+// สร้างป๊อปอัพจากแถวในกล่องแจ้งเตือน + ชนิด (ใช้ร่วมกันทั้งตอนตรวจเงื่อนไขปกติ และตอนเปิดจากลิงก์พุช)
+function buildNotifPopup(code: string, row: { id: number, title: string | null, message: string | null }, type: NotificationType, refId?: number): NotifPopup {
+  return {
+    code,
+    rowId: row.id,
+    refId,
+    title: row.title ?? '',
+    message: row.message ?? '',
+    primaryLabel: type.primary_label ?? '',
+    secondaryLabel: type.secondary_label?.trim() || undefined,
+    note: type.note_text?.trim() || undefined,
+    closable: NOTIF_CLOSABLE.has(code),
+    link: NOTIF_NO_LINK.has(code) ? null : (NOTIF_LINK_OVERRIDE[code] ?? type.links_to_screen ?? null)
+  }
+}
+
+// ---------- เปิดป๊อปอัพจากลิงก์พุช (/home?notif=ชนิด) ----------
+// ชนิดที่รับจากลิงก์พุช (ค่าอื่นเมินไป)
+const PUSH_NOTIF_CODES = ['guide_followup', 'severe_pain_recheck', 'missed_period_2m', 'missed_period_3m']
+const route = useRoute()
+
+// อ่านค่า notif จากลิงก์ แล้วลบออกจากลิงก์ทันที (รีเฟรชแล้วไม่เด้งซ้ำ) คืนค่าเฉพาะชนิดที่รับ
+function takePushNotifCode(): string | null {
+  const raw = route.query.notif
+  const code = Array.isArray(raw) ? raw[0] : raw
+  if (typeof code !== 'string' || !PUSH_NOTIF_CODES.includes(code)) return null
+  void navigateTo({ path: '/home' }, { replace: true })
+  return code
+}
+
+// หาแถวล่าสุดของผู้ใช้ที่ชนิดตรงและยังไม่อ่าน แล้วสร้างป๊อปอัพ (ข้ามกติกาเลื่อนไว้ / เพดาน 24 ชั่วโมง / ลำดับความสำคัญ) ไม่เจอ = null
+async function findPushPopup(code: string, profileIdValue: number, types: Map<string, NotificationType>): Promise<NotifPopup | null> {
+  const type = types.get(code)
+  if (!type?.primary_label?.trim()) return null
+  const authed = await getAuthedSupabaseClient()
+  const { data, error } = await authed
+    .from('notification_log')
+    .select('id, title, message, dedupe_key, read_at')
+    .eq('user_id', profileIdValue)
+    .eq('notification_type_id', type.id)
+    .is('read_at', null)
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error || !data) return null
+  // refId = ตัวเลขท้าย dedupe_key เช่น guide_followup:123 -> 123 (ไม่มีตัวเลขท้าย = ไม่ใส่)
+  const m = /:(\d+)$/.exec(data.dedupe_key ?? '')
+  return buildNotifPopup(code, data, type, m ? Number(m[1]) : undefined)
+}
+
 // ตรวจเงื่อนไขทั้งหมด -> ลงกล่องแจ้งเตือนทุกอัน -> เลือกป๊อปอัพ "อันสำคัญสุดที่ยังไม่อ่าน" มาเด้งหนึ่งอัน
 async function runNotifications() {
   const id = profileId.value
   if (id === null) return
+  const pushCode = takePushNotifCode() // ค่า notif จากลิงก์พุช (ถ้ามี)
   try {
     const authed = await getAuthedSupabaseClient()
     const types = await loadNotificationTypes(authed)
@@ -562,25 +613,15 @@ async function runNotifications() {
       // ชนิดที่ "ตรวจพลาด" นับเป็นยังไม่จบ (ไม่เคลียร์) เพราะไม่รู้ว่าเงื่อนไขจริงๆ เป็นอย่างไร
       await resolveFinished(id, [...candidates.map(c => c.code), ...failedCodes], types)
       loadSnoozedNotifs()
-      let chosen: NotifPopup | null = null
+      // เปิดจากพุช: ป๊อปอัพชนิดนั้นมาก่อนอันอื่น (หาหลังเคลียร์เรื่องที่จบแล้ว จึงไม่เด้งอันที่จบไปแล้ว) / ไม่เจอก็ทำงานปกติ
+      let chosen: NotifPopup | null = pushCode ? await findPushPopup(pushCode, id, types).catch(() => null) : null
       for (const cand of candidates) { // เรียงตามลำดับความสำคัญแล้ว
         const row = await recordNotification(id, cand, types)
         const type = types.get(cand.code)
         // ไม่มีชื่อปุ่มหลัก = ไม่เด้ง (แต่ยังอยู่ในกล่อง)
         // ข้ามแถวที่ถูกเลื่อนไว้วันนี้ (ยังอยู่ในกล่อง แค่ไม่เด้ง)
         if (chosen || !row || row.read_at || snoozedNotifIds.value.includes(row.id) || !type?.primary_label?.trim()) continue
-        chosen = {
-          code: cand.code,
-          rowId: row.id,
-          refId: cand.refId,
-          title: row.title ?? '',
-          message: row.message ?? '',
-          primaryLabel: type.primary_label,
-          secondaryLabel: type.secondary_label?.trim() || undefined,
-          note: type.note_text?.trim() || undefined,
-          closable: NOTIF_CLOSABLE.has(cand.code),
-          link: NOTIF_NO_LINK.has(cand.code) ? null : (NOTIF_LINK_OVERRIDE[cand.code] ?? type.links_to_screen ?? null)
-        }
+        chosen = buildNotifPopup(cand.code, row, type, cand.refId)
       }
       notifPopup.value = chosen
     }
