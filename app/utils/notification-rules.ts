@@ -21,6 +21,9 @@ export interface NotificationType {
   primary_label: string | null
   secondary_label: string | null
   note_text: string | null
+  // เวลาเริ่ม/หยุดส่งเป็นชั่วโมงทศนิยม เช่น 20 = 20:00, 21.5 = 21:30 (Supabase ส่ง numeric กลับมาเป็นข้อความ เช่น "20.00" จึงรับได้ทั้ง number และ string)
+  send_from_hour: number | string | null
+  send_until_hour: number | string | null
 }
 
 // "ผู้สมัครแจ้งเตือน" = ตรวจแล้วว่าตอนนี้เข้าเงื่อนไข
@@ -56,7 +59,7 @@ export async function loadNotificationTypes(authed: SupabaseClient): Promise<Map
   try {
     const { data, error } = await authed
       .from('notification_types')
-      .select('id, notif_code, category, title, message_template, trigger_description, links_to_screen, category_label, primary_label, secondary_label, note_text')
+      .select('id, notif_code, category, title, message_template, trigger_description, links_to_screen, category_label, primary_label, secondary_label, note_text, send_from_hour, send_until_hour')
     if (error || !data) return new Map()
     const map = new Map<string, NotificationType>()
     for (const row of data as NotificationType[]) map.set(row.notif_code, row)
@@ -93,9 +96,23 @@ interface CheckContext {
   goalTitles: string[] // ชื่อเป้าหมายที่เปิดอยู่ (ไว้แทน {ชื่อเป้าหมาย})
 }
 
-// 1) เตือนเช็คอิน: เลย 20:00 และวันนี้ยังไม่มีแถวใน daily_checkins
+// แปลงค่าชั่วโมงจากฐานข้อมูล (อาจเป็นข้อความ "20.00") เป็นตัวเลข / ว่างหรือแปลงไม่ได้ = null
+function toHour(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+// 1) เตือนเช็คอิน: เลยเวลาเริ่ม (ค่า send_from_hour ของ checkin_reminder ในตาราง notification_types, ว่าง = 20:00) และวันนี้ยังไม่มีแถวใน daily_checkins
+// ใช้ค่าที่โหลดไว้แล้ว (cache 5 นาที) ไม่ยิงคำขอเพิ่ม / ถ้ามี send_until_hour ให้หยุดเตือนเมื่อถึงเวลานั้น (ว่าง = ไม่จำกัด)
 async function checkCheckinReminder(c: CheckContext): Promise<NotificationCandidate | null> {
-  if (new Date().getHours() < 20) return null
+  const type = (await loadNotificationTypes(c.authed)).get('checkin_reminder')
+  const from = toHour(type?.send_from_hour) ?? 20
+  const until = toHour(type?.send_until_hour)
+  const now = new Date()
+  const nowHour = now.getHours() + now.getMinutes() / 60 // เวลาปัจจุบันแบบทศนิยม
+  if (nowHour < from) return null
+  if (until !== null && nowHour >= until) return null
   const { data, error } = await c.authed
     .from('daily_checkins')
     .select('id')
