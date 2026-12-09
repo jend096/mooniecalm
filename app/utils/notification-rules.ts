@@ -96,9 +96,20 @@ interface CheckContext {
   goalTitles: string[] // ชื่อเป้าหมายที่เปิดอยู่ (ไว้แทน {ชื่อเป้าหมาย})
 }
 
-// แปลงค่าชั่วโมงจากฐานข้อมูล (อาจเป็นข้อความ "20.00") เป็นตัวเลข / ว่างหรือแปลงไม่ได้ = null
+// แปลงค่าเวลาจากฐานข้อมูลเป็นชั่วโมงทศนิยม รับได้ 2 แบบ:
+//  - ตัวเลข / ข้อความตัวเลขล้วน เช่น 20.5 หรือ "20.00" -> ใช้ Number() ตรงๆ
+//  - ข้อความเวลา (ชนิด time) เช่น "19:30:00" หรือ "20:00" -> ชั่วโมง + นาที/60 + วินาที/3600 (ได้ 19.5 และ 20)
+// ว่าง / แปลงไม่ได้ / ไม่ใช่ตัวเลข = null
 function toHour(value: number | string | null | undefined): number | null {
-  if (value === null || value === undefined || value === '') return null
+  if (value === null || value === undefined) return null
+  if (typeof value === 'string' && value.includes(':')) {
+    const parts = value.trim().split(':')
+    if (parts.length < 2 || parts.length > 3 || parts.some(p => p.trim() === '')) return null
+    const [h, m, sec] = parts.map(Number) as [number, number, number | undefined]
+    if (![h, m].every(Number.isFinite) || (sec !== undefined && !Number.isFinite(sec))) return null
+    return h + m / 60 + (sec ?? 0) / 3600
+  }
+  if (value === '') return null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
 }
