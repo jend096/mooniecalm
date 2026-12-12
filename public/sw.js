@@ -40,7 +40,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: '/icons/icon-192.png',
+      icon: '/icons/icon-192.png?v=3',
       // tag = code: แจ้งเตือนชนิดเดียวกันจะมาแทนอันเดิม ไม่ซ้อนกันหลายอัน
       tag: typeof data.code === 'string' && data.code ? data.code : 'moonie-calm',
       data: { url: safeUrl(data.url) }
