@@ -19,4 +19,10 @@ a[href]:not([data-no-press]):active,
    touch-action: manipulation = ยังเลื่อนหน้า/จีบนิ้วซูมได้ตามปกติ แต่ไม่ซูมจากการแตะสองครั้งติด */
 html {
   touch-action: manipulation;
+  background-color: var(--color-bg); /* iOS รุ่นใหม่ดูสีแถบสถานะด้านบนจากพื้นหลังของ html/body */
+}
+
+/* ตั้งสีพื้นหลัง body ให้แถบสถานะของ iOS (ตอนเปิดจากไอคอนหน้าจอโฮม) เป็นสีครีมเหมือนพื้นหลังหน้า ไม่เป็นสีเทา */
+body {
+  background-color: var(--color-bg);
 }
