@@ -257,6 +257,7 @@
       :short-description="readingGuide.shortDescription"
       :steps="splitSteps(readingGuide.steps)"
       :recommended="readingGuide.recommended"
+      :guide-code="readingGuide.guideCode"
       button-label="ปิด"
       @close="readingGuide = null"
     />
@@ -467,6 +468,7 @@ interface TodayGuide {
   feltBetter: boolean | null // ตอบความรู้สึกแล้วหรือยัง (null = ยังไม่ตอบ)
   shortDescription: string | null // ไว้โชว์ในการ์ดอ่านซ้ำ
   steps: string | null
+  guideCode: string | null // รหัสคู่มือ (guide_code) ไว้เลือกภาพประกอบในการ์ดอ่านซ้ำ
   recommended: boolean // คู่มือนี้ตรงกับเป้าหมายของผู้ใช้ไหม (true = ป๊อปอัพโชว์ป้าย "แนะนำสำหรับคุณ")
   logDate: string // วันที่เลือกคู่มือนี้ (ถ้าเก่ากว่าวันที่ดูอยู่ = ค้างมาจากวันก่อน)
 }
@@ -479,15 +481,16 @@ async function loadTodayGuides() {
   const authed = await getAuthedSupabaseClient()
   const { data, error } = await authed
     .from('guide_logs')
-    .select('id, guide_id, log_date, done_at, felt_better, chosen_at, pain_relief_guides(title, short_description, steps, linked_goal_code)')
+    .select('id, guide_id, log_date, done_at, felt_better, chosen_at, pain_relief_guides(guide_code, title, short_description, steps, linked_goal_code)')
     .eq('user_id', profileId.value)
     .eq('log_date', viewDate.value)
     .order('chosen_at')
   if (error) loadHadError = true
   // ดูวันนี้อยู่ -> ดึงคู่มือที่เลือกไว้ใน 3 วันก่อนหน้าแต่ยังไม่ได้ทำ มาขึ้นรอด้วย (ไม่งั้นเลือกไว้เมื่อวานแล้วหายเงียบ)
-  const carried = isToday.value ? await loadCarriedRows('guide_logs', 'done_at', 'guide_id', 'id, guide_id, log_date, done_at, felt_better, chosen_at, pain_relief_guides(title, short_description, steps, linked_goal_code)') : []
+  const carried = isToday.value ? await loadCarriedRows('guide_logs', 'done_at', 'guide_id', 'id, guide_id, log_date, done_at, felt_better, chosen_at, pain_relief_guides(guide_code, title, short_description, steps, linked_goal_code)') : []
   todayGuides.value = [...carried, ...(data ?? [])].map((row) => {
     const item = row.pain_relief_guides as unknown as {
+      guide_code: string | null
       title: string
       short_description: string | null
       steps: string | null
@@ -504,6 +507,7 @@ async function loadTodayGuides() {
       feltBetter: row.felt_better as boolean | null,
       shortDescription: item?.short_description ?? null,
       steps: item?.steps ?? null,
+      guideCode: item?.guide_code ?? null,
       recommended: !!goal,
       logDate: row.log_date as string
     }

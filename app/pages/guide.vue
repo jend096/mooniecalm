@@ -796,6 +796,7 @@ onMounted(async () => {
       :short-description="reading.short_description"
       :steps="splitSteps(reading.steps)"
       :recommended="isRecommended(reading)"
+      :guide-code="reading.guide_code"
       button-label="บันทึก"
       @close="closeReading"
     />
