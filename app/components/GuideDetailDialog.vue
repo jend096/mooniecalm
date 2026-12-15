@@ -18,9 +18,10 @@ const emit = defineEmits<{
 
 // ===== ภาพประกอบ chibi =====
 // รูปอยู่ที่ /guide/chibi/<guide_code>/pose1.svg และ pose2.svg (ประคบร้อนมีแค่ pose1.svg)
-// arrow = พิกัด path ของลูกศรในกรอบ 332x190 (SVG path d) ว่าง/ไม่ใส่ = ท่านั้นไม่มีลูกศร
-// พิกัดลูกศรด้านล่างประมาณจากรูปแต่ละท่า (กรอบ 332x190) ถ้าตำแหน่งไม่ตรงใจ แก้ค่า arrow ได้เลย
-interface GuidePose { arrow?: string }
+// arrows = พิกัด path ของลูกศร (SVG path d) ในกรอบ 332x190 ตรงกับรูป pose1.svg/pose2.svg (ไม่ต้องปรับสเกล)
+// ท่าหนึ่งมีได้หลายลูกศร ทิศของ path = จากหางลูกศรไปหาหัวลูกศร / ไม่ใส่ arrows = ท่านั้นไม่มีลูกศร
+// พิกัดทั้งหมดตามฟิกม่า
+interface GuidePose { arrows?: string[] }
 interface GuideVisual {
   label: string // ใช้ทำ alt ภาษาไทย เช่น "ท่ายืดแมว-วัว ท่าที่ 1"
   animated: boolean // false = รูปนิ่งไม่มีลูกศรและไม่มีแอนิเมชัน
@@ -28,12 +29,63 @@ interface GuideVisual {
 }
 const GUIDE_VISUALS: Record<string, GuideVisual> = {
   heat_pack: { label: 'ท่าประคบร้อน', animated: false, poses: [{}] },
-  cat_cow_stretch: { label: 'ท่ายืดแมว-วัว', animated: true, poses: [{ arrow: 'M182 44 Q216 22 252 58' }, { arrow: 'M165 34 Q210 24 234 56' }] },
-  breathing_exercise: { label: 'ท่าฝึกหายใจ', animated: true, poses: [{ arrow: 'M262 140 C274 120 274 96 262 74' }, { arrow: 'M262 74 C274 96 274 120 262 140' }] },
-  childs_pose: { label: 'ท่าเด็ก', animated: true, poses: [{ arrow: 'M224 34 Q276 46 288 104' }, { arrow: 'M276 126 Q288 70 226 48' }] },
-  supine_twist: { label: 'ท่าบิดตัวนอนหงาย', animated: true, poses: [{ arrow: 'M252 38 Q202 8 150 46' }, { arrow: 'M160 20 Q216 2 262 36' }] },
+  cat_cow_stretch: {
+    label: 'ท่ายืดแมว-วัว',
+    animated: true,
+    poses: [
+      { arrows: ['M63.3 100.5L79.9 80.6', 'M162.6 26.9L162.6 68.1'] },
+      { arrows: ['M172.9 153.5L173.5 123.9', 'M77.7 134L68.5 166.7'] }
+    ]
+  },
+  breathing_exercise: {
+    label: 'ท่าฝึกหายใจ',
+    animated: true,
+    poses: [
+      { arrows: [
+        'M83.6 82.9L93.3 85.3L102.2 85.2L107.1 84.2L110.9 82.8L115.3 80.5L121.2 76.2',
+        'M237.7 87.9L228 90.3L219 90.2L214.1 89.2L210.4 87.8L205.9 85.5L200 81.2',
+        'M149.4 135.3L116.9 135.3',
+        'M183.1 135.3L213.9 135.3'
+      ] },
+      { arrows: [
+        'M198.1 86.1L207.9 84.5L216.9 84.6L225.8 86.2L234.9 89.5',
+        'M122 135.3L160.2 134.7',
+        'M216.8 134.7L176.3 134.7',
+        'M134 86.7L125 82.3L120.2 81L116.2 80.5L111.2 80.6L107.3 81.3L102.5 82.7L97.3 85'
+      ] }
+    ]
+  },
+  childs_pose: {
+    label: 'ท่าเด็ก',
+    animated: true,
+    poses: [
+      { arrows: ['M127.3 51.9L102.9 103.2', 'M226.6 74.6L265.6 114.5'] },
+      { arrows: [
+        'M93.1 83.2L99.5 75.6L106.2 69.6L114 65.1L118.7 63.5L122.7 62.9L129.6 63.3L138.1 66.1L146.5 71.5L154.9 79.2',
+        'M239.6 116.5L278.9 133.9'
+      ] }
+    ]
+  },
+  supine_twist: {
+    label: 'ท่าบิดตัวนอนหงาย',
+    animated: true,
+    poses: [
+      { arrows: [
+        'M174.7 76.8L174.7 43.7',
+        'M237.4 56L234.3 48.6L230.4 42.8L227.6 40L223.5 37.2L219.8 35.6L214.9 34.5L210.9 34.3L203 35'
+      ] },
+      { arrows: ['M176.6 52.6L184.3 50.2L191.2 49.1L195.2 49L200.1 49.6L203.9 50.8L210 54.3L214.9 59.3L219.5 67L222 73'] }
+    ]
+  },
   // กดจุด SP6: ท่า 1 ไม่มีลูกศร ท่า 2 เป็นลูกศรโค้งวนเป็นวง
-  acupressure_sp6: { label: 'ท่ากดจุด SP6', animated: true, poses: [{}, { arrow: 'M165 92 A28 28 0 1 1 137 120' }] }
+  acupressure_sp6: {
+    label: 'ท่ากดจุด SP6',
+    animated: true,
+    poses: [
+      {},
+      { arrows: ['M203.3 110.8L206.8 115.7L209.7 118.4L214.3 120.3L216.3 120.5L218.2 120.2L222.6 117.9L225.3 114.9L227.5 110.4L228.2 106.5L227.5 101.6L225.7 98.1L222 94.7L218.8 93.2L213.5 91.8L208.3 91.3'] }
+    ]
+  }
 }
 
 const visual = computed(() => (props.guideCode ? GUIDE_VISUALS[props.guideCode] ?? null : null))
@@ -81,24 +133,27 @@ watch(visual, (v) => {
             <img :src="poseSrc(i)" :alt="poseAlt(i)" class="h-full w-full object-contain" draggable="false">
             <!-- ลูกศร: path แยกจากรูปตัวละคร วาดทีละส่วนด้วย mask (pathLength=1) แล้วเส้นประอยู่ใต้ mask -->
             <svg
-              v-if="visual.animated && pose.arrow"
+              v-if="visual.animated && pose.arrows?.length"
               class="gd-arrow absolute inset-0 h-full w-full"
               viewBox="0 0 332 190"
               preserveAspectRatio="xMidYMid meet"
               aria-hidden="true"
             >
-              <defs>
-                <mask :id="`gd-mask-${i}`" maskUnits="userSpaceOnUse" x="0" y="0" width="332" height="190">
-                  <path class="gd-reveal" :d="pose.arrow" pathLength="1" fill="none" stroke="#fff" stroke-width="10" />
-                </mask>
-              </defs>
-              <g :mask="`url(#gd-mask-${i})`">
-                <path class="gd-dash" :d="pose.arrow" fill="none" stroke="#FF6E8A" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 5" />
-              </g>
-              <!-- หัวลูกศรวิ่งนำที่ปลายเส้นที่วาดไปถึง -->
-              <g class="gd-head" :style="{ offsetPath: `path('${pose.arrow}')` }">
-                <path d="M-4,-4 L1,0 L-4,4" fill="none" stroke="#FF6E8A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-              </g>
+              <!-- ลูกศรแต่ละเส้นมีชุดของตัวเอง: mask (id ไม่ซ้ำ) + เส้นประ + หัวลูกศร ทุกเส้นวาดพร้อมกันตามจังหวะเดียวกัน -->
+              <template v-for="(d, k) in pose.arrows" :key="k">
+                <defs>
+                  <mask :id="`gd-mask-${i}-${k}`" maskUnits="userSpaceOnUse" x="0" y="0" width="332" height="190">
+                    <path class="gd-reveal" :d="d" pathLength="1" fill="none" stroke="#fff" stroke-width="10" />
+                  </mask>
+                </defs>
+                <g :mask="`url(#gd-mask-${i}-${k})`">
+                  <path class="gd-dash" :d="d" fill="none" stroke="#FF6E8A" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5.6 3" />
+                </g>
+                <!-- หัวลูกศรสามเหลี่ยมทึบ วิ่งนำที่ปลายเส้นที่วาดไปถึง -->
+                <g class="gd-head" :style="{ offsetPath: `path('${d}')` }">
+                  <path d="M1.2 0L-10.8 -6.93L-10.8 6.93Z" fill="#FF6E8A" />
+                </g>
+              </template>
             </svg>
           </div>
         </div>
@@ -133,6 +188,7 @@ watch(visual, (v) => {
 /* ค่าเริ่มต้น = ภาพนิ่งลูกศรเต็มเส้น (ใช้กับรูปนิ่งและโหมดลดการเคลื่อนไหว) */
 .gd-layer.is-anim.is-b { opacity: 0; }
 .gd-reveal { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.gd-dash { stroke-dashoffset: 2.87; }
 .gd-head { offset-distance: 100%; offset-rotate: auto; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -171,9 +227,9 @@ watch(visual, (v) => {
   10.8%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0; }
 }
-/* เส้นประเดินเบาๆ ตั้งแต่เฟรม 4 ถึงจบเฟรม 5 */
+/* เส้นประเดินเบาๆ ตั้งแต่เฟรม 4 ถึงจบเฟรม 5 (2.87 -> -5.73 = ครบ 1 คาบ 8.6 ของ 5.6+3) */
 @keyframes gd-march {
-  0%, 21.12% { stroke-dashoffset: 0; }
-  41.98%, 100% { stroke-dashoffset: -10; }
+  0%, 21.12% { stroke-dashoffset: 2.87; }
+  41.98%, 100% { stroke-dashoffset: -5.73; }
 }
 </style>
