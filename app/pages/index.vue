@@ -1,5 +1,5 @@
 <template>
-  <div class="index-page" :class="[`phase-${phase}`, { 'is-instant': instant, 'is-fast': fast, 'is-checking': checking }]" @click="skipIntro">
+  <div class="index-page" :class="[`phase-${phase}`, { 'is-instant': instant, 'is-fast': fast, 'is-checking': checking, 'is-returning': returning }]" @click="skipIntro">
     <!-- ตกแต่ง: หูกระต่ายสีพาสเทลบน/ล่างตามฟิกม่า + ประกายลอยจางๆ (ค่อยๆ จางเข้ามาหลังโลโก้กลับที่) -->
     <div class="deco reveal-fade" aria-hidden="true">
       <img class="ears ears-top" src="/brand/ears-top.svg" alt="" draggable="false">
@@ -102,7 +102,19 @@ const logoIntro = ref(!instant) // โลโก้เล่นท่าเปิ
 const logoEl = ref<HTMLElement | null>(null)
 const logoShift = ref('translate(0px, 0px) scale(1)')
 const checking = ref(true) // กำลังเช็คว่าล็อกอินไว้ไหม (true = ซ่อนเนื้อหาทั้งหน้า เห็นแค่พื้นหลังไล่สี กันปุ่ม "เริ่มเลย" วาบขึ้นมา)
+const returning = ref(false) // ล็อกอินและมีโปรไฟล์แล้ว กำลังเล่นแค่ช่วงโลโก้เด้งกลางจอก่อนเข้า /home (ซ่อนชื่อ ข้อความ ปุ่ม ลิงก์ทั้งหมด)
 const timers: ReturnType<typeof setTimeout>[] = []
+
+// พาไป /home ครั้งเดียวเท่านั้น (กันถูกเรียกซ้ำจากแตะข้ามกับตัวจับเวลา)
+let navigated = false
+function goHome() {
+  if (navigated) return
+  navigated = true
+  timers.forEach(clearTimeout)
+  timers.length = 0
+  played.value = true
+  navigateTo('/home', { replace: true })
+}
 
 function later(fn: () => void, ms: number) {
   timers.push(setTimeout(fn, ms))
@@ -110,6 +122,14 @@ function later(fn: () => void, ms: number) {
 
 function finishIntro() {
   played.value = true
+}
+
+// วัดตำแหน่งจริงของโลโก้ในหน้า แล้วคำนวณว่าต้องเลื่อนไปกี่ px ถึงจะอยู่กลางจอ
+function moveLogoToCenter(el: HTMLElement) {
+  const rect = el.getBoundingClientRect()
+  const dx = window.innerWidth / 2 - (rect.left + rect.width / 2)
+  const dy = window.innerHeight / 2 - (rect.top + rect.height / 2)
+  logoShift.value = `translate(${dx}px, ${dy}px) scale(1.15)`
 }
 
 function startIntro() {
@@ -121,11 +141,7 @@ function startIntro() {
     later(finishIntro, 300)
     return
   }
-  // วัดตำแหน่งจริงของโลโก้ในหน้า แล้วคำนวณว่าต้องเลื่อนไปกี่ px ถึงจะอยู่กลางจอ
-  const rect = logoEl.value.getBoundingClientRect()
-  const dx = window.innerWidth / 2 - (rect.left + rect.width / 2)
-  const dy = window.innerHeight / 2 - (rect.top + rect.height / 2)
-  logoShift.value = `translate(${dx}px, ${dy}px) scale(1.15)`
+  moveLogoToCenter(logoEl.value)
   phase.value = 'center'
 
   later(() => {
@@ -136,8 +152,9 @@ function startIntro() {
   later(finishIntro, CENTER_MS + MOVE_MS + 500)
 }
 
-// แตะที่จอระหว่างเล่น -> ข้ามไปหน้าสุดท้ายทันที
+// แตะที่จอระหว่างเล่น -> ข้ามไปหน้าสุดท้ายทันที (คนล็อกอินแล้วข้ามไป /home)
 function skipIntro() {
+  if (returning.value) { goHome(); return } // คนล็อกอินแล้ว: แตะแล้วเข้า /home ทันที
   if (phase.value !== 'center' && phase.value !== 'move') return
   timers.forEach(clearTimeout)
   timers.length = 0
@@ -148,12 +165,12 @@ function skipIntro() {
   later(finishIntro, 450)
 }
 
-// เช็คว่าเครื่องนี้ล็อกอินไว้และมีโปรไฟล์แล้วไหม ถ้าใช่พาไป /home ทันที (คืน true = พาไปแล้ว)
+// เช็คว่าเครื่องนี้ล็อกอินไว้และมีโปรไฟล์แล้วไหม (คืน true = ล็อกอินและมีโปรไฟล์แล้ว) ที่นี่ยังไม่พาไปไหน ไปตอนอนิเมชันโลโก้จบ
 // ส่วนโปรไฟล์ รูปตัวละคร และเป้าหมาย home.vue ตรวจเองอยู่แล้ว ที่นี่ดูแค่ว่ามีโปรไฟล์ไหม
-// ผิดพลาดทุกกรณี (เช่น ออฟไลน์) ถือว่าไม่มี session -> คืน false ให้แสดงหน้าเริ่มต้นตามปกติ
+// ผิดพลาดทุกกรณี (เช่น ออฟไลน์) ถือว่าไม่ได้ล็อกอิน -> คืน false ให้แสดงหน้าเริ่มต้นตามปกติ
 const CHECK_TIMEOUT_MS = 5000 // เช็คนานเกินนี้ (เน็ตค้าง) เลิกรอ แสดงหน้าเริ่มต้นไปก่อน ไม่ให้ค้างหน้าว่าง
 let gaveUp = false
-async function redirectIfLoggedIn(): Promise<boolean> {
+async function checkLoggedIn(): Promise<boolean> {
   try {
     const supabase = useSupabaseClient()
     const { data: sessionData } = await supabase.auth.getSession()
@@ -165,22 +182,37 @@ async function redirectIfLoggedIn(): Promise<boolean> {
       .select('id')
       .eq('auth_user_id', sessionData.session.user.id)
       .maybeSingle()
-    if (error || !profile || gaveUp) return false
-
-    await navigateTo('/home', { replace: true })
-    return true
+    return !error && !!profile && !gaveUp
   } catch {
     return false
   }
 }
 
+// คนล็อกอินแล้ว: เล่นเฉพาะช่วงโลโก้เด้งกลางจอ (ไม่เลื่อนกลับที่ ไม่ขึ้นหน้าเริ่มต้น) แล้วเข้า /home
+async function playReturningIntro() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (instant || reduced) { goHome(); return } // เล่นไปแล้วในการเปิดเว็บครั้งนี้ หรือตั้งลดการเคลื่อนไหว -> เข้า /home เลย
+  returning.value = true
+  checking.value = false
+  // รอเฟรมถัดไปให้เบราว์เซอร์จัดหน้าเสร็จก่อนค่อยวัดตำแหน่งโลโก้
+  await nextTick()
+  if (!logoEl.value) { goHome(); return }
+  moveLogoToCenter(logoEl.value)
+  phase.value = 'center'
+  later(goHome, CENTER_MS)
+}
+
 onMounted(async () => {
-  // เช็คล็อกอินเป็นอย่างแรก ก่อนเริ่มอนิเมชัน ถ้าล็อกอินแล้วไป /home เลย ไม่เล่นอนิเมชัน
+  // เช็คล็อกอินเป็นอย่างแรก ก่อนเริ่มอนิเมชัน
   const timeout = new Promise<boolean>((resolve) => {
     timers.push(setTimeout(() => { gaveUp = true; resolve(false) }, CHECK_TIMEOUT_MS))
   })
-  const redirected = await Promise.race([redirectIfLoggedIn(), timeout])
-  if (redirected) return
+  const loggedIn = await Promise.race([checkLoggedIn(), timeout])
+
+  if (loggedIn) {
+    await playReturningIntro()
+    return
+  }
 
   // ยังไม่ล็อกอิน/ยังไม่มีโปรไฟล์ -> โชว์หน้าเริ่มต้นและเล่นอนิเมชันตามเดิม
   checking.value = false
@@ -434,6 +466,15 @@ function goToLogin() {
 .is-checking .deco,
 .is-checking .index-main,
 .is-checking .index-bottom {
+  visibility: hidden;
+}
+
+/* คนล็อกอินแล้ว (เล่นแค่โลโก้กลางจอก่อนเข้า /home): ซ่อนทุกอย่างยกเว้นโลโก้ และกดอะไรไม่ได้ */
+.is-returning .deco,
+.is-returning .name-wrap,
+.is-returning .welcome,
+.is-returning .intro,
+.is-returning .index-bottom {
   visibility: hidden;
 }
 
