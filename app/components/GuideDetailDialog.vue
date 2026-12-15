@@ -19,7 +19,7 @@ const emit = defineEmits<{
 // ===== ภาพประกอบ chibi =====
 // รูปอยู่ที่ /guide/chibi/<guide_code>/pose1.svg และ pose2.svg (ประคบร้อนมีแค่ pose1.svg)
 // arrow = พิกัด path ของลูกศรในกรอบ 332x190 (SVG path d) ว่าง/ไม่ใส่ = ท่านั้นไม่มีลูกศร
-// TODO: ใส่พิกัด path ของลูกศรแต่ละท่าตรงนี้ เมื่อได้ข้อมูลมา
+// พิกัดลูกศรด้านล่างประมาณจากรูปแต่ละท่า (กรอบ 332x190) ถ้าตำแหน่งไม่ตรงใจ แก้ค่า arrow ได้เลย
 interface GuidePose { arrow?: string }
 interface GuideVisual {
   label: string // ใช้ทำ alt ภาษาไทย เช่น "ท่ายืดแมว-วัว ท่าที่ 1"
@@ -28,12 +28,12 @@ interface GuideVisual {
 }
 const GUIDE_VISUALS: Record<string, GuideVisual> = {
   heat_pack: { label: 'ท่าประคบร้อน', animated: false, poses: [{}] },
-  cat_cow_stretch: { label: 'ท่ายืดแมว-วัว', animated: true, poses: [{ arrow: '' }, { arrow: '' }] },
-  breathing_exercise: { label: 'ท่าฝึกหายใจ', animated: true, poses: [{ arrow: '' }, { arrow: '' }] },
-  childs_pose: { label: 'ท่าเด็ก', animated: true, poses: [{ arrow: '' }, { arrow: '' }] },
-  supine_twist: { label: 'ท่าบิดตัวนอนหงาย', animated: true, poses: [{ arrow: '' }, { arrow: '' }] },
+  cat_cow_stretch: { label: 'ท่ายืดแมว-วัว', animated: true, poses: [{ arrow: 'M182 44 Q216 22 252 58' }, { arrow: 'M165 34 Q210 24 234 56' }] },
+  breathing_exercise: { label: 'ท่าฝึกหายใจ', animated: true, poses: [{ arrow: 'M262 140 C274 120 274 96 262 74' }, { arrow: 'M262 74 C274 96 274 120 262 140' }] },
+  childs_pose: { label: 'ท่าเด็ก', animated: true, poses: [{ arrow: 'M224 34 Q276 46 288 104' }, { arrow: 'M276 126 Q288 70 226 48' }] },
+  supine_twist: { label: 'ท่าบิดตัวนอนหงาย', animated: true, poses: [{ arrow: 'M252 38 Q202 8 150 46' }, { arrow: 'M160 20 Q216 2 262 36' }] },
   // กดจุด SP6: ท่า 1 ไม่มีลูกศร ท่า 2 เป็นลูกศรโค้งวนเป็นวง
-  acupressure_sp6: { label: 'ท่ากดจุด SP6', animated: true, poses: [{}, { arrow: '' }] }
+  acupressure_sp6: { label: 'ท่ากดจุด SP6', animated: true, poses: [{}, { arrow: 'M165 92 A28 28 0 1 1 137 120' }] }
 }
 
 const visual = computed(() => (props.guideCode ? GUIDE_VISUALS[props.guideCode] ?? null : null))
