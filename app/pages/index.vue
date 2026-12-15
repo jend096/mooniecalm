@@ -1,5 +1,5 @@
 <template>
-  <div class="index-page" :class="[`phase-${phase}`, { 'is-instant': instant, 'is-fast': fast }]" @click="skipIntro">
+  <div class="index-page" :class="[`phase-${phase}`, { 'is-instant': instant, 'is-fast': fast, 'is-checking': checking }]" @click="skipIntro">
     <!-- ตกแต่ง: หูกระต่ายสีพาสเทลบน/ล่างตามฟิกม่า + ประกายลอยจางๆ (ค่อยๆ จางเข้ามาหลังโลโก้กลับที่) -->
     <div class="deco reveal-fade" aria-hidden="true">
       <img class="ears ears-top" src="/brand/ears-top.svg" alt="" draggable="false">
@@ -101,23 +101,15 @@ const fast = ref(false) // ข้ามอนิเมชัน -> ของท�
 const logoIntro = ref(!instant) // โลโก้เล่นท่าเปิดแอปไหม
 const logoEl = ref<HTMLElement | null>(null)
 const logoShift = ref('translate(0px, 0px) scale(1)')
-const introDone = ref(false)
-const hasProfile = ref(false)
+const checking = ref(true) // กำลังเช็คว่าล็อกอินไว้ไหม (true = ซ่อนเนื้อหาทั้งหน้า เห็นแค่พื้นหลังไล่สี กันปุ่ม "เริ่มเลย" วาบขึ้นมา)
 const timers: ReturnType<typeof setTimeout>[] = []
 
 function later(fn: () => void, ms: number) {
   timers.push(setTimeout(fn, ms))
 }
 
-// คนที่ล็อกอินและมีโปรไฟล์แล้วจะข้ามหน้านี้ไป /home แต่รออนิเมชันเล่นจบก่อน
-function goHomeIfReady() {
-  if (introDone.value && hasProfile.value) navigateTo('/home')
-}
-
 function finishIntro() {
   played.value = true
-  introDone.value = true
-  goHomeIfReady()
 }
 
 function startIntro() {
@@ -156,29 +148,46 @@ function skipIntro() {
   later(finishIntro, 450)
 }
 
+// เช็คว่าเครื่องนี้ล็อกอินไว้และมีโปรไฟล์แล้วไหม ถ้าใช่พาไป /home ทันที (คืน true = พาไปแล้ว)
+// ส่วนโปรไฟล์ รูปตัวละคร และเป้าหมาย home.vue ตรวจเองอยู่แล้ว ที่นี่ดูแค่ว่ามีโปรไฟล์ไหม
+// ผิดพลาดทุกกรณี (เช่น ออฟไลน์) ถือว่าไม่มี session -> คืน false ให้แสดงหน้าเริ่มต้นตามปกติ
+const CHECK_TIMEOUT_MS = 5000 // เช็คนานเกินนี้ (เน็ตค้าง) เลิกรอ แสดงหน้าเริ่มต้นไปก่อน ไม่ให้ค้างหน้าว่าง
+let gaveUp = false
+async function redirectIfLoggedIn(): Promise<boolean> {
+  try {
+    const supabase = useSupabaseClient()
+    const { data: sessionData } = await supabase.auth.getSession()
+    if (!sessionData.session || gaveUp) return false
+
+    const authed = await getAuthedSupabaseClient()
+    const { data: profile, error } = await authed
+      .from('user_profiles')
+      .select('id')
+      .eq('auth_user_id', sessionData.session.user.id)
+      .maybeSingle()
+    if (error || !profile || gaveUp) return false
+
+    await navigateTo('/home', { replace: true })
+    return true
+  } catch {
+    return false
+  }
+}
+
 onMounted(async () => {
-  if (instant) {
-    introDone.value = true
-  } else {
+  // เช็คล็อกอินเป็นอย่างแรก ก่อนเริ่มอนิเมชัน ถ้าล็อกอินแล้วไป /home เลย ไม่เล่นอนิเมชัน
+  const timeout = new Promise<boolean>((resolve) => {
+    timers.push(setTimeout(() => { gaveUp = true; resolve(false) }, CHECK_TIMEOUT_MS))
+  })
+  const redirected = await Promise.race([redirectIfLoggedIn(), timeout])
+  if (redirected) return
+
+  // ยังไม่ล็อกอิน/ยังไม่มีโปรไฟล์ -> โชว์หน้าเริ่มต้นและเล่นอนิเมชันตามเดิม
+  checking.value = false
+  if (!instant) {
     // รอเฟรมถัดไปให้เบราว์เซอร์จัดหน้าเสร็จก่อนค่อยวัดตำแหน่งโลโก้
     await nextTick()
     startIntro()
-  }
-
-  const supabase = useSupabaseClient()
-  const { data: sessionData } = await supabase.auth.getSession()
-  if (!sessionData.session) return
-
-  const authed = await getAuthedSupabaseClient()
-  const { data: profile } = await authed
-    .from('user_profiles')
-    .select('id')
-    .eq('auth_user_id', sessionData.session.user.id)
-    .maybeSingle()
-
-  if (profile) {
-    hasProfile.value = true
-    goHomeIfReady()
   }
 })
 
@@ -419,6 +428,13 @@ function goToLogin() {
   color: var(--color-muted);
   text-align: center;
   opacity: 0.75;
+}
+
+/* ระหว่างเช็คว่าล็อกอินไว้ไหม: ซ่อนทั้งหน้า เหลือแค่พื้นหลังไล่สี (โลโก้ ชื่อ ปุ่ม ลิงก์เข้าสู่ระบบ ตกแต่ง) */
+.is-checking .deco,
+.is-checking .index-main,
+.is-checking .index-bottom {
+  visibility: hidden;
 }
 
 /* ===== ของอื่นๆ ในหน้า: ซ่อนไว้ระหว่างโลโก้เล่นอยู่กลางจอ แล้วค่อยๆ ขึ้นมา ===== */
