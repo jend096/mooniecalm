@@ -55,12 +55,3 @@ export function isPushTurnedOffByUser(profileId: number): boolean {
     return false
   }
 }
-
-export function setPushTurnedOffByUser(profileId: number, off: boolean) {
-  try {
-    if (off) localStorage.setItem(offKey(profileId), '1')
-    else localStorage.removeItem(offKey(profileId))
-  } catch {
-    // เก็บไม่ได้ก็ปล่อย
-  }
-}

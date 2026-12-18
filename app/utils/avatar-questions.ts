@@ -26,8 +26,3 @@ export const QUESTION_4_OPTIONS: AvatarAnswerOption[] = [
   { label: 'ดื่มสลับกันทั้งน้ำเย็นและน้ำธรรมดา', code: 'fx_sweat_nose' },
   { label: 'ดื่มแต่น้ำเย็นเจี๊ยบหรือน้ำใส่น้ำแข็งตลอดวัน', code: 'fx_shivering_cold' }
 ]
-
-export const AVATAR_OPTION_LABELS: Record<string, string> = Object.fromEntries(
-  [...QUESTION_1_OPTIONS, ...QUESTION_2_OPTIONS, ...QUESTION_3_OPTIONS, ...QUESTION_4_OPTIONS]
-    .map(o => [o.code, o.label])
-)

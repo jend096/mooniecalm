@@ -26,15 +26,6 @@ export function hasGuide(symptom: SymptomType): boolean {
   return symptom.guide_body_area !== null
 }
 
-// แยกอาการเป็น 2 กลุ่ม ไว้โชว์เป็นหัวข้อ: มีคู่มือช่วย / ยังไม่มีคู่มือ (เรียงตาม display_order เหมือนเดิม)
-export function splitByGuide(symptoms: SymptomType[]): { withGuide: SymptomType[], withoutGuide: SymptomType[] } {
-  const sorted = [...symptoms].sort((a, b) => a.display_order - b.display_order)
-  return {
-    withGuide: sorted.filter(hasGuide),
-    withoutGuide: sorted.filter(s => !hasGuide(s))
-  }
-}
-
 // ข้อความเตือนที่ต้องโชว์ เมื่อผู้ใช้เลือกอาการที่ไม่มีคู่มือและมี note (เช่น คันในช่องคลอด -> ควรปรึกษาแพทย์)
 // คืนเฉพาะ note ของอาการที่ถูกเลือก ไม่ซ้ำ
 export function notesForSelected(symptoms: SymptomType[], selectedIds: number[]): string[] {
@@ -42,13 +33,6 @@ export function notesForSelected(symptoms: SymptomType[], selectedIds: number[])
     .filter(s => selectedIds.includes(s.id) && s.note)
     .map(s => s.note as string)
   return [...new Set(notes)]
-}
-
-// สลับเลือก/ไม่เลือกอาการ คืน array ใหม่ (ไม่แก้ตัวเดิม) ใช้กับ ref ได้ตรงๆ
-export function toggleSymptom(selectedIds: number[], id: number): number[] {
-  return selectedIds.includes(id)
-    ? selectedIds.filter(x => x !== id)
-    : [...selectedIds, id]
 }
 
 // ---------- ส่วนที่คุยกับ Supabase ----------
