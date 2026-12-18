@@ -76,6 +76,9 @@ const cycleEndDate = ref<string | null>(null)
 // ตอนนี้การ์ดเป้าหมายจะไม่โชว์วงกลมว่างของรอบใหม่ แต่ให้ข้อความพองขึ้นลงชวนกดไปรับผลก่อน
 const awaitingClaim = computed(() => isCycleFinished(cycleEndDate.value, getLocalDateString()))
 const checkedGoals = ref<Record<string, boolean>>({})
+// วันนี้เช็คอินแล้วไหม (มีแถวใน daily_checkins ของวันนี้) ใช้หยุดปุ่ม "เช็คอินกันเถอะ" ไม่ให้เด้งเรียกซ้ำ
+// นิยามเดียวกับที่ระบบเตือนเช็คอินใช้ (notification-rules.ts: มีแถววันนี้ = เช็คอินแล้ว)
+const checkedInToday = ref(false)
 
 // คำนวณวันที่กำลังทำอยู่: วันแรกเริ่มที่ วันที่ 1 จนถึง วันที่ 28
 const daysLogged = computed(() => {
@@ -811,6 +814,7 @@ function applySnapshot(snap: HomeSnapshot) {
     nextChecked[goal.goal_code] = column ? Boolean(snap.checkin?.[column]) : false
   }
   checkedGoals.value = nextChecked
+  checkedInToday.value = snap.checkin != null
 
   loadDismissedPrompts()
 }
@@ -990,7 +994,7 @@ function goToCheckin() {
     <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-[292px] h-[498px] bg-moon-card" style="mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent)" />
 
     <!-- ประกายดาวจางๆ ลอยอยู่หลังเนื้อหา -->
-    <AmbientSparkles />
+    <BrandBackdrop :gradient="false" fixed />
 
     <div class="relative z-10 flex flex-col pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <!-- หัวหน้า: รูปโปรไฟล์ + ทักทาย (ปุ่มออกจากระบบย้ายไปอยู่ในเมนูโลโก้มุมขวาบนแล้ว ดู BrandCorner.vue) -->
@@ -1262,7 +1266,8 @@ function goToCheckin() {
         <!-- ปุ่มเช็คอิน / รับผลรอบ 28 วัน: ขนาด มุมโค้ง ตัวอักษร ใช้ค่ามาตรฐานเดียวกับปุ่ม "ถัดไป" (BaseButton ← tokens.css: --btn-height / --btn-radius / --btn-font-size) ไม่ตั้งค่าเฉพาะปุ่มนี้แล้ว / px-[56px] = ระยะซ้ายขวาเท่ากัน ตัวหนังสืออยู่กลางปุ่มพอดี (วงกลมลูกศรลอยอยู่ขวาสุดด้วย absolute ไม่ดันข้อความ) -->
         <button
           type="button"
-          class="btn-primary checkin-pulse relative mx-[13px] mb-[12px] mt-[16px] w-[calc(100%-26px)] px-[56px]"
+          class="btn-primary relative mx-[13px] mb-[12px] mt-[16px] w-[calc(100%-26px)] px-[56px]"
+          :class="{ 'checkin-pulse': awaitingClaim || !checkedInToday }"
           @click="goToCheckin"
         >
           {{ awaitingClaim ? `รับผลรอบ ${CYCLE_LENGTH_DAYS} วัน` : 'เช็คอินกันเถอะ' }}
@@ -1482,7 +1487,7 @@ function goToCheckin() {
   }
 }
 
-/* ปุ่มเช็คอิน: ซูมเข้า-ออกเบาๆ เป็นจังหวะ ให้ดูน่ากด
+/* ปุ่มเช็คอิน: ซูมเข้า-ออกเบาๆ เป็นจังหวะ ให้ดูน่ากด (หยุดเด้งเมื่อวันนี้เช็คอินแล้ว / ปุ่ม "รับผลรอบ 28 วัน" ยังเด้งตามเดิม)
    (ใช้ transform ในอนิเมชัน ส่วนตอนกดจริงยุบด้วย scale แยกต่างหากใน assets/css/press.css จึงไม่ตีกัน) */
 .checkin-pulse {
   animation: checkin-pulse 1.9s ease-in-out infinite;

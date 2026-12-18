@@ -259,44 +259,12 @@ onMounted(async () => {
 onUnmounted(() => {
   unsubscribe?.()
 })
-
-// ประกายตกแต่งพื้นหลัง 4 ดวง (ตำแหน่งเป็น % ของหน้าจอ) เหมือนหน้า index
-const staticSparkles = [
-  { left: '11.9%', top: '22%', size: 16, color: 'var(--color-period-predicted)' },
-  { left: '4.9%', top: '34%', size: 24, color: 'var(--color-lavender)' },
-  { left: '81.5%', top: '43.1%', size: 26, color: 'var(--color-lavender)' },
-  { left: '92%', top: '76%', size: 14, color: 'var(--color-coral)' }
-]
-
-// ฟรุ้งฟริ้งรอบโลโก้ชื่อแอป (left/top = ตำแหน่งกึ่งกลางประกาย เป็น % ของกรอบชื่อ, size = px) เด้งออกมาทีละดวง
-const nameSparkles = [
-  { left: '-4%', top: '14%', size: 20, color: 'var(--color-lavender)' },
-  { left: '-2%', top: '82%', size: 12, color: 'var(--color-coral)' },
-  { left: '39%', top: '13%', size: 12, color: 'var(--color-period-predicted)' },
-  { left: '55%', top: '17%', size: 15, color: 'var(--color-lavender)' },
-  { left: '104%', top: '17%', size: 18, color: 'var(--color-yellow)' },
-  { left: '103%', top: '82%', size: 12, color: 'var(--color-coral)' }
-]
 </script>
 
 <template>
-  <div class="relative flex min-h-dvh flex-col overflow-hidden bg-gradient-to-b from-moon-bg to-moon-bg-end px-6">
-    <!-- ตกแต่งเหมือนหน้า index: หูกระต่ายสีพาสเทลบน/ล่าง + ประกายลอยจางๆ (อยู่หลังเนื้อหา ไม่บังปุ่ม) -->
-    <div class="deco" aria-hidden="true">
-      <img class="ears ears-top" src="/brand/ears-top.svg" alt="" draggable="false">
-      <img class="ears ears-bottom" src="/brand/ears-bottom.svg" alt="" draggable="false">
-      <AmbientSparkles />
-      <svg
-        v-for="(s, i) in staticSparkles"
-        :key="i"
-        class="static-spark"
-        viewBox="0 0 20 20"
-        :fill="s.color"
-        :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, animationDelay: `${i * -0.7}s` }"
-      >
-        <path d="M10 0C10.778 5.889 14.111 9.222 20 10C14.111 10.778 10.778 14.111 10 20C9.222 14.111 5.889 10.778 0 10C5.889 9.222 9.222 5.889 10 0Z" />
-      </svg>
-    </div>
+  <div class="relative flex min-h-dvh flex-col overflow-hidden px-6">
+    <!-- พื้นหลังเหมือนหน้า index: ใช้คอมโพเนนต์กลาง BrandBackdrop (สีไล่เฉด + กระต่ายลอย ไม่มีเมฆ/พระจันทร์) แก้ที่ไฟล์นั้นที่เดียว -->
+    <BrandBackdrop />
 
     <!-- กดส่งอีเมลแล้ว (หรือกำลังเช็คลิงก์ที่กลับมา) ขึ้นหน้ารอโหลดคลุมจอ -->
     <!-- เครื่องนี้ยังไม่เคยกดยินยอมเก็บข้อมูลสุขภาพ (เช่นกดมาที่หน้านี้ตรงๆ) -> ถามก่อนส่งลิงก์ -->
@@ -307,22 +275,10 @@ const nameSparkles = [
     <div class="relative z-10 flex flex-col items-center pt-[72px] text-center">
       <!-- กระต่าย+พระจันทร์ เหมือนหน้า index (นิ่ง ไม่เล่นอนิเมชันเปิดแอป) ปรับขนาดที่ :size (หน้า index ใช้ 212) -->
       <BrandLogoMark :size="170" />
-      <!-- ชื่อแอปใช้รูปโลโก้ (BrandWordmark) แทนตัวหนังสือ + แสงโคเรลฟุ้งหลังชื่อ + ประกายเด้งรอบชื่อ เหมือนหน้า index
-           ปรับขนาดชื่อที่ :size (หน้า index ใช้ 44) / ประกายแก้ที่ nameSparkles ใน <script> -->
+      <!-- ชื่อแอปใช้รูปโลโก้ (BrandWordmark) แทนตัวหนังสือ
+           ปรับขนาดชื่อที่ :size (หน้า index ใช้ 44) -->
       <div class="name-wrap">
-        <span class="name-glow" aria-hidden="true" />
         <BrandWordmark lines="one" :size="44" />
-        <svg
-          v-for="(s, i) in nameSparkles"
-          :key="`name-${i}`"
-          class="name-spark"
-          viewBox="0 0 20 20"
-          :fill="s.color"
-          aria-hidden="true"
-          :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, marginLeft: `${-s.size / 2}px`, marginTop: `${-s.size / 2}px`, '--i': i }"
-        >
-          <path d="M10 0C10.778 5.889 14.111 9.222 20 10C14.111 10.778 10.778 14.111 10 20C9.222 14.111 5.889 10.778 0 10C5.889 9.222 9.222 5.889 10 0Z" />
-        </svg>
       </div>
       <h1 class="mt-3 text-3xl font-semibold text-moon-ink">เข้าสู่ระบบ</h1>
       <p class="mt-2 text-sm font-normal text-moon-muted">
@@ -385,114 +341,9 @@ const nameSparkles = [
 </template>
 
 <style scoped>
-/* พื้นหลังตกแต่ง (คัดมาจากหน้า index: ขนาดตามฟิกม่า เฟรมกว้าง 428) */
-.deco {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.ears {
-  position: absolute;
-  left: 50%;
-  z-index: 0;
-  width: 428px;
-  max-width: none;
-  height: 140px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.ears-top {
-  top: 0;
-}
-
-.ears-bottom {
-  bottom: 0;
-}
-
-.static-spark {
-  position: absolute;
-  z-index: 0;
-  display: block;
-  pointer-events: none;
-  animation: spark-twinkle 3.2s ease-in-out infinite;
-}
-
-@keyframes spark-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(0.8) rotate(18deg);
-  }
-}
-
-/* กรอบโลโก้ชื่อแอป (ให้ประกายและแสงฟุ้งอ้างอิงตำแหน่งจากกรอบนี้) */
+/* กรอบโลโก้ชื่อแอป */
 .name-wrap {
   position: relative;
   margin-top: 12px;
-}
-
-/* ประกายรอบชื่อ: เด้งออกมาทีละดวงตอนเปิดหน้า แล้วกะพริบวนไป (ดวงที่ --i ยิ่งมาก ยิ่งเด้งช้า) */
-.name-spark {
-  position: absolute;
-  z-index: 1;
-  display: block;
-  pointer-events: none;
-  animation:
-    name-spark-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    name-spark-twinkle 3s ease-in-out infinite;
-  animation-delay: calc(0.3s + var(--i) * 0.12s), calc(0.9s + var(--i) * 0.4s);
-}
-
-@keyframes name-spark-pop {
-  from {
-    opacity: 0;
-    transform: scale(0) rotate(-120deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes name-spark-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.75) rotate(18deg);
-  }
-}
-
-/* แสงโคเรลจางๆ ฟุ้งหลังชื่อแอป */
-.name-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 300px;
-  height: 160px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-coral) 20%, transparent), color-mix(in srgb, var(--color-coral) 0%, transparent));
-  transform: translate(-50%, -30%);
-  pointer-events: none;
-}
-
-/* คนที่ตั้งค่าลดการเคลื่อนไหว: ประกายนิ่ง ไม่กระพริบ */
-@media (prefers-reduced-motion: reduce) {
-  .static-spark,
-  .name-spark {
-    animation: none;
-  }
 }
 </style>

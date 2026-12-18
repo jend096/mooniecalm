@@ -24,7 +24,7 @@ export default defineNuxtPlugin(() => {
         x = rect.left + rect.width / 2
         y = rect.top + rect.height / 2
       }
-      sparkleBurstAt(x, y, 7)
+      sparkleBurstAt(x, y, 4)
     },
     true
   )

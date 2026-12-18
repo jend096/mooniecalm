@@ -1,21 +1,7 @@
 <template>
   <div class="index-page" :class="[`phase-${phase}`, { 'is-instant': instant, 'is-fast': fast, 'is-checking': checking, 'is-returning': returning }]" @click="skipIntro">
-    <!-- ตกแต่ง: หูกระต่ายสีพาสเทลบน/ล่างตามฟิกม่า + ประกายลอยจางๆ (ค่อยๆ จางเข้ามาหลังโลโก้กลับที่) -->
-    <div class="deco reveal-fade" aria-hidden="true">
-      <img class="ears ears-top" src="/brand/ears-top.svg" alt="" draggable="false">
-      <img class="ears ears-bottom" src="/brand/ears-bottom.svg" alt="" draggable="false">
-      <AmbientSparkles />
-      <svg
-        v-for="(s, i) in staticSparkles"
-        :key="i"
-        class="static-spark"
-        viewBox="0 0 20 20"
-        :fill="s.color"
-        :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, animationDelay: `${i * -0.7}s` }"
-      >
-        <path d="M10 0C10.778 5.889 14.111 9.222 20 10C14.111 10.778 10.778 14.111 10 20C9.222 14.111 5.889 10.778 0 10C5.889 9.222 9.222 5.889 10 0Z" />
-      </svg>
-    </div>
+    <!-- พื้นหลัง (ไล่เฉด + เมฆ + พื้นพระจันทร์ + กระต่ายลอย) ใช้คอมโพเนนต์กลาง BrandBackdrop (scenery = เปิดเมฆและพื้นพระจันทร์ เฉพาะหน้านี้) แก้ที่ไฟล์นั้นที่เดียว -->
+    <BrandBackdrop scenery />
 
     <main class="index-main">
       <!-- โลโก้: เปิดแอปมาเด้งอยู่กลางจอก่อน (เล่นอนิเมชันพระจันทร์/กระต่าย/ประกาย) แล้วค่อยเลื่อนกลับมาที่ตำแหน่งนี้ -->
@@ -24,20 +10,7 @@
       </div>
 
       <div class="name-wrap reveal-item reveal-side" style="--d: 0s">
-        <span class="name-glow" aria-hidden="true" />
-        <BrandWordmark lines="one" :size="44" />
-        <!-- ฟรุ้งฟริ้งรอบชื่อ: เด้งออกมาหลังชื่อเลื่อนเข้ามา แล้วกะพริบเบาๆ (ตำแหน่ง/ขนาด/สี แก้ได้ที่ nameSparkles ด้านล่าง) -->
-        <svg
-          v-for="(s, i) in nameSparkles"
-          :key="`name-${i}`"
-          class="name-spark"
-          viewBox="0 0 20 20"
-          :fill="s.color"
-          aria-hidden="true"
-          :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, marginLeft: `${-s.size / 2}px`, marginTop: `${-s.size / 2}px`, '--i': i }"
-        >
-          <path d="M10 0C10.778 5.889 14.111 9.222 20 10C14.111 10.778 10.778 14.111 10 20C9.222 14.111 5.889 10.778 0 10C5.889 9.222 9.222 5.889 10 0Z" />
-        </svg>
+        <BrandWordmark lines="one" :size="48" />
       </div>
 
       <h1 class="welcome reveal-item" style="--d: 0.18s">ยินดีต้อนรับ</h1>
@@ -49,7 +22,7 @@
     </main>
 
     <div class="index-bottom reveal-item" style="--d: 0.5s">
-      <!-- <p class="disclaimer">แอพเราไม่ใช่เครื่องมือวินิจฉัยโรค และไม่ใช่คำแนะนำของแพทย์</p> -->
+      <p class="disclaimer">แอพเราไม่ใช่เครื่องมือวินิจฉัยโรค และไม่ใช่คำแนะนำของแพทย์</p>
       <div class="start-wrap">
         <BaseButton label="เริ่มเลย" @click="next" />
         <button type="button" class="login-link" @click="goToLogin">
@@ -68,25 +41,6 @@
 // ลำดับ: โลโก้เด้งอยู่กลางจอ (พระจันทร์ -> กระต่ายโผล่ -> ประกาย) -> เลื่อนกลับมาที่ตำแหน่งในหน้า -> ชื่อเลื่อนเข้ามาจากด้านข้าง -> ข้อความ/ปุ่ม/ตกแต่งค่อยๆ ขึ้นมา
 // เล่นครั้งเดียวต่อการเปิดเว็บ (จำด้วย useState) / แตะที่จอเพื่อข้ามได้ / คนที่ตั้งค่า "ลดแอนิเมชัน" ไว้ในเครื่องจะเห็นหน้าครบเลย
 const onboarding = useOnboardingStore()
-
-// ประกายตกแต่ง 4 ดวงตามฟิกม่า (ตำแหน่งเป็น % ของหน้าจอ)
-const staticSparkles = [
-  { left: '11.9%', top: '22%', size: 16, color: 'var(--color-period-predicted)' },
-  { left: '4.9%', top: '34%', size: 24, color: 'var(--color-lavender)' },
-  { left: '81.5%', top: '43.1%', size: 26, color: 'var(--color-lavender)' },
-  { left: '92%', top: '76%', size: 14, color: 'var(--color-coral)' }
-]
-
-// ฟรุ้งฟริ้งรอบชื่อ MoonieCalm (left/top = ตำแหน่งกึ่งกลางประกาย เป็น % ของกรอบชื่อ, size = ขนาด px)
-// อยากเพิ่ม/ลบ/ย้ายประกาย แก้ในรายการนี้ได้เลย ประกายจะเด้งออกมาตามลำดับ (ดวงแรกก่อน)
-const nameSparkles = [
-  { left: '-4%', top: '14%', size: 20, color: 'var(--color-lavender)' }, // ซ้ายบน
-  { left: '-2%', top: '82%', size: 12, color: 'var(--color-coral)' }, // ซ้ายล่าง
-  { left: '39%', top: '13%', size: 12, color: 'var(--color-period-predicted)' }, // ข้างหูกระต่ายบนตัว i (ซ้าย)
-  { left: '55%', top: '17%', size: 15, color: 'var(--color-lavender)' }, // ข้างหูกระต่ายบนตัว i (ขวา)
-  { left: '104%', top: '17%', size: 18, color: 'var(--color-yellow)' }, // ขวาบน
-  { left: '103%', top: '82%', size: 12, color: 'var(--color-coral)' } // ขวาล่าง
-]
 
 // ---------- อนิเมชันเปิดแอป ----------
 const CENTER_MS = 2800 // โลโก้เล่นอนิเมชันอยู่กลางจอนานเท่านี้ก่อนเลื่อนกลับ (ให้ประกายขึ้นครบ)
@@ -252,57 +206,8 @@ function goToLogin() {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: max(100dvh, 700px); /* จอเตี้ยกว่า 700px ให้เลื่อนได้ ไม่ให้ข้อความบนทับปุ่มล่าง */
   overflow: hidden;
-  background: linear-gradient(180deg, var(--color-bg-end) 0%, var(--color-card) 100%);
-}
-
-.deco {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.ears {
-  position: absolute;
-  left: 50%;
-  z-index: 0;
-  width: 428px;
-  max-width: none;
-  height: 140px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.ears-top {
-  top: 0;
-}
-
-.ears-bottom {
-  bottom: 0;
-}
-
-.static-spark {
-  position: absolute;
-  z-index: 0;
-  display: block;
-  pointer-events: none;
-  animation: spark-twinkle 3.2s ease-in-out infinite;
-}
-
-@keyframes spark-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(0.8) rotate(18deg);
-  }
 }
 
 .index-main {
@@ -313,7 +218,7 @@ function goToLogin() {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: clamp(24px, 20.4dvh, 189px) 24px 16px;
+  padding: 124px 24px 16px; /* ตามฟิกม่า Section 7 เป๊ะ (วัดจากขอบบน): โลโก้ 212 กลางอยู่ที่ y=230 เลยเริ่มที่ y=124 -> ชื่อ y=366 -> ยินดีต้อนรับ y=435 -> ข้อความ y=481 */
 }
 
 /* ช่องวางโลโก้ (ขนาดเท่าโลโก้ จองที่ไว้ให้ แล้วเลื่อนโลโก้ด้วย transform ไปกลางจอ/กลับที่) */
@@ -341,75 +246,15 @@ function goToLogin() {
 
 .name-wrap {
   position: relative;
-  margin-top: 18px; /* ชื่อแอปอยู่ใกล้โลโก้ขึ้น (เดิม 34px ตามฟิกม่า เธอบอกว่าห่างไป) */
-}
-
-/* ฟรุ้งฟริ้งรอบชื่อ: เริ่มเล่นตอนเข้าช่วง reveal (ชื่อเลื่อนเข้ามา 0.8 วิ) เด้งออกมาทีละดวง แล้วกะพริบวนไป */
-.name-spark {
-  position: absolute;
-  z-index: 1;
-  display: block;
-  pointer-events: none;
-}
-
-.phase-reveal .name-spark {
-  --pop-delay: 0.8s;
-  animation:
-    name-spark-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    name-spark-twinkle 3s ease-in-out infinite;
-  animation-delay: calc(var(--pop-delay) + var(--i) * 0.12s), calc(var(--pop-delay) + 0.6s + var(--i) * 0.4s);
-}
-
-.is-fast.phase-reveal .name-spark {
-  --pop-delay: 0.1s;
-}
-
-.is-instant.phase-reveal .name-spark {
-  --pop-delay: 0.2s;
-}
-
-@keyframes name-spark-pop {
-  from {
-    opacity: 0;
-    transform: scale(0) rotate(-120deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes name-spark-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.75) rotate(18deg);
-  }
-}
-
-/* แสงโคเรลจางๆ ฟุ้งหลังชื่อแอป (วงรีเบลอในฟิกม่า) */
-.name-glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 300px;
-  height: 160px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-coral) 20%, transparent), color-mix(in srgb, var(--color-coral) 0%, transparent));
-  transform: translate(-50%, -30%);
-  pointer-events: none;
+  margin-top: 10px; /* ฟิกม่า 30px (ชื่อเริ่ม y=366) ขยับขึ้นอีก 20px ตามที่ขอ ข้อความด้านล่างขยับตาม */
 }
 
 .welcome {
   position: relative;
-  margin-top: 0;
-  font-size: 32px;
+  margin-top: 16px;
+  font-size: 30px;
   font-weight: 600;
-  line-height: 48px;
+  line-height: 38px;
   letter-spacing: -0.019em;
   color: var(--color-ink);
   text-align: center;
@@ -417,7 +262,7 @@ function goToLogin() {
 
 .intro {
   position: relative;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 14px;
   font-weight: 500;
   line-height: 22px;
@@ -426,16 +271,17 @@ function goToLogin() {
   white-space: nowrap;
 }
 
-/* ปุ่มชิดล่าง: เดิมตามฟิกม่า (147px จาก 926) ตอนนี้ขยับลงมาอีก เหลือ ~88px
-   (ต้องเหลือที่ให้ลิงก์ล็อกอินใต้ปุ่มประมาณ 40px) ช่องว่างที่เหลือไปอยู่ด้านบน */
+/* ปุ่มชิดล่างตามฟิกม่า Section 7 ฉบับล่าสุด (ปุ่มเหลือ 47px จากขอบล่าง) ลิงก์ล็อกอินลอยอยู่ใต้ปุ่มในช่องว่าง 47px นั้น */
 .index-bottom {
   position: relative;
   z-index: 1;
-  padding: 0 36px clamp(72px, 9.5dvh, 100px);
+  /* ตามฟิกม่าเป๊ะ (วัดจากขอบล่าง): ปุ่ม y=820-879 เหลือ 47px จากขอบล่าง ข้อความ disclaimer y=790-808 (ห่างปุ่ม 12px)
+     จอที่มีแถบ home indicator ให้เผื่อที่เพิ่มให้ลิงก์ใต้ปุ่มไม่ชนแถบ */
+  padding: 0 36px max(47px, calc(env(safe-area-inset-bottom, 0px) + 40px));
 }
 
 .disclaimer {
-  margin-bottom: 16px;
+  margin-bottom: 12px; /* ฟิกม่า: ข้อความจบที่ y=808 ปุ่มเริ่มที่ y=820 */
   font-size: 12px;
   line-height: 18px;
   color: var(--color-muted);
@@ -453,8 +299,8 @@ function goToLogin() {
   right: 0;
   left: 0;
   display: block;
-  margin-top: 10px;
-  padding: 6px 0;
+  margin-top: 2px;
+  padding: 4px 0;
   font-size: 12px;
   line-height: 18px;
   color: var(--color-muted);
@@ -463,14 +309,14 @@ function goToLogin() {
 }
 
 /* ระหว่างเช็คว่าล็อกอินไว้ไหม: ซ่อนทั้งหน้า เหลือแค่พื้นหลังไล่สี (โลโก้ ชื่อ ปุ่ม ลิงก์เข้าสู่ระบบ ตกแต่ง) */
-.is-checking .deco,
+.is-checking :deep(.backdrop-deco),
 .is-checking .index-main,
 .is-checking .index-bottom {
   visibility: hidden;
 }
 
 /* คนล็อกอินแล้ว (เล่นแค่โลโก้กลางจอก่อนเข้า /home): ซ่อนทุกอย่างยกเว้นโลโก้ และกดอะไรไม่ได้ */
-.is-returning .deco,
+.is-returning :deep(.backdrop-deco),
 .is-returning .name-wrap,
 .is-returning .welcome,
 .is-returning .intro,
@@ -482,9 +328,9 @@ function goToLogin() {
 .phase-prep .reveal-item,
 .phase-center .reveal-item,
 .phase-move .reveal-item,
-.phase-prep .reveal-fade,
-.phase-center .reveal-fade,
-.phase-move .reveal-fade {
+.phase-prep :deep(.backdrop-deco),
+.phase-center :deep(.backdrop-deco),
+.phase-move :deep(.backdrop-deco) {
   visibility: hidden; /* ซ่อนแล้วแตะไม่โดนด้วย */
   opacity: 0;
 }
@@ -500,12 +346,12 @@ function goToLogin() {
   animation-duration: 0.8s;
 }
 
-.phase-reveal:not(.is-instant) .reveal-fade {
+.phase-reveal:not(.is-instant) :deep(.backdrop-deco) {
   animation: fade-in 1s ease both;
 }
 
 .is-fast.phase-reveal .reveal-item,
-.is-fast.phase-reveal .reveal-fade {
+.is-fast.phase-reveal :deep(.backdrop-deco) {
   animation-duration: 0.35s;
   animation-delay: 0s;
 }
@@ -542,12 +388,8 @@ function goToLogin() {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .static-spark,
-  .phase-reveal .name-spark {
-    animation: none;
-  }
   .phase-reveal .reveal-item,
-  .phase-reveal .reveal-fade {
+  .phase-reveal :deep(.backdrop-deco) {
     animation: none;
   }
 }

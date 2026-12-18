@@ -15,7 +15,7 @@ const checkRef = ref<HTMLElement | null>(null)
 let timer: ReturnType<typeof setTimeout> | undefined
 
 onMounted(() => {
-  sparkleBurst(checkRef.value, 12)
+  sparkleBurst(checkRef.value, 7)
   timer = setTimeout(() => emit('done'), props.ms)
 })
 onBeforeUnmount(() => clearTimeout(timer))

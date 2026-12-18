@@ -114,6 +114,17 @@ function toHour(value: number | string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+// เลยเวลาเริ่มส่ง (send_from_hour ของชนิดนั้นในตาราง notification_types) แล้วหรือยัง (ว่าง = ไม่จำกัด คืน true)
+// ใช้กับถามผลของว่าง (15:00) และถามผลคู่มือ (18:00) ให้ป๊อปอัพในแอปรอเวลาเดียวกับพุช
+// (ถ้าป๊อปอัพขึ้นก่อนเวลา พุชจะถูกข้ามเพราะแจ้งเตือนอันเดียวกันถูกบันทึกไปแล้ว)
+async function isAfterFromHour(c: CheckContext, code: string): Promise<boolean> {
+  const type = (await loadNotificationTypes(c.authed)).get(code)
+  const from = toHour(type?.send_from_hour)
+  if (from === null) return true
+  const now = new Date()
+  return now.getHours() + now.getMinutes() / 60 >= from
+}
+
 // 1) เตือนเช็คอิน: เลยเวลาเริ่ม (ค่า send_from_hour ของ checkin_reminder ในตาราง notification_types, ว่าง = 20:00) และวันนี้ยังไม่มีแถวใน daily_checkins
 // ใช้ค่าที่โหลดไว้แล้ว (cache 5 นาที) ไม่ยิงคำขอเพิ่ม / ถ้ามี send_until_hour ให้หยุดเตือนเมื่อถึงเวลานั้น (ว่าง = ไม่จำกัด)
 async function checkCheckinReminder(c: CheckContext): Promise<NotificationCandidate | null> {
@@ -135,8 +146,9 @@ async function checkCheckinReminder(c: CheckContext): Promise<NotificationCandid
   return { code: 'checkin_reminder', dedupeKey: `checkin_reminder:${c.today}`, vars: {} }
 }
 
-// 2) ถามผลขนม: มีแถว snack_logs ของเมื่อวานที่ eaten_at ยังว่าง (ตามที่กำหนดในพรอมต์)
+// 2) ถามผลขนม: มีแถว snack_logs ของเมื่อวานที่ eaten_at ยังว่าง (ตามที่กำหนดในพรอมต์) และเลยเวลาเริ่มส่ง (ตอนนี้ตั้งไว้ 15:00)
 async function checkSnackFollowup(c: CheckContext): Promise<NotificationCandidate | null> {
+  if (!(await isAfterFromHour(c, 'snack_followup'))) return null
   const { data, error } = await c.authed
     .from('snack_logs')
     .select('id')
@@ -151,8 +163,9 @@ async function checkSnackFollowup(c: CheckContext): Promise<NotificationCandidat
   return { code: 'snack_followup', dedupeKey: `snack_followup:${row.id}`, vars: {}, refId: row.id }
 }
 
-// 3) ถามผลคู่มือ: คู่มือของวันนี้/เมื่อวานที่ทำเสร็จแล้ว (done_at มีค่า) แต่ felt_better ยังว่าง
+// 3) ถามผลคู่มือ: คู่มือของวันนี้/เมื่อวานที่ทำเสร็จแล้ว (done_at มีค่า) แต่ felt_better ยังว่าง และเลยเวลาเริ่มส่ง (ตอนนี้ตั้งไว้ 18:00)
 async function checkGuideFollowup(c: CheckContext): Promise<NotificationCandidate | null> {
+  if (!(await isAfterFromHour(c, 'guide_followup'))) return null
   const { data, error } = await c.authed
     .from('guide_logs')
     .select('id')

@@ -7,17 +7,15 @@
       :class="stage === 'intro' ? 'opacity-100' : 'opacity-0'"
       aria-hidden="true"
     >
-      <svg
+      <BunnyHead
         v-for="(s, i) in sparkles"
         :key="i"
-        viewBox="0 0 24 24"
         class="sparkle absolute"
         :class="s.color"
-        :style="{ left: `calc(50% + ${s.x}px)`, top: `calc(50% + ${s.y}px)`, width: `${s.size}px`, height: `${s.size}px`, animationDelay: `${s.delay}s` }"
-        fill="currentColor"
-      >
-        <path d="M12 0 Q13.4 10.6 24 12 Q13.4 13.4 12 24 Q10.6 13.4 0 12 Q10.6 10.6 12 0Z" />
-      </svg>
+        :variant="bunnyVariant(i)"
+        :height="s.size * BUNNY_HEIGHT_RATIO"
+        :style="{ left: `calc(50% + ${s.x}px)`, top: `calc(50% + ${s.y}px)`, animationDelay: `${s.delay}s` }"
+      />
     </div>
 
     <!-- แตะที่ไหนก็ได้เพื่อข้ามอนิเมชันตอนอวตารลอยขึ้น (ชั้นโปร่งใสคลุมทั้งจอ อยู่เฉพาะตอนอนิเมชันยังเล่นไม่จบ จบแล้วหายไป ปุ่มอื่นกดได้ปกติ)
@@ -33,17 +31,15 @@
 
     <!-- ประกายดาวจางๆ ลอยกระจายทั่วหน้าจอตลอดเวลา (อยู่หลังเนื้อหา) -->
     <div class="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
-      <svg
+      <BunnyHead
         v-for="(s, i) in ambientSparkles"
         :key="i"
-        viewBox="0 0 24 24"
         class="ambient absolute"
         :class="s.color"
-        :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, '--op': s.op, animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s` }"
-        fill="currentColor"
-      >
-        <path d="M12 0 Q13.4 10.6 24 12 Q13.4 13.4 12 24 Q10.6 13.4 0 12 Q10.6 10.6 12 0Z" />
-      </svg>
+        :variant="bunnyVariant(i)"
+        :height="s.size * BUNNY_HEIGHT_RATIO"
+        :style="{ left: s.left, top: s.top, '--op': s.op, animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s` }"
+      />
     </div>
 
     <div v-if="!isLoading" class="relative z-10 flex flex-1 flex-col items-center overflow-y-auto px-6 pt-10 pb-6 text-center">

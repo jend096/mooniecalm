@@ -61,7 +61,7 @@ async function logout() {
 
 <template>
   <div class="relative min-h-dvh overflow-hidden bg-gradient-to-b from-moon-bg to-moon-bg-end">
-    <AmbientSparkles />
+    <BrandBackdrop :gradient="false" fixed />
 
     <!-- ปุ่มย้อนกลับ (แบบเดียวกับ checkin / symptoms / hospital ฯลฯ) -->
     <button

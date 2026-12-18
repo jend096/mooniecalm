@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ===== หน้า loading (หลังเลือกรูปโปรไฟล์ ก่อนไปหน้าเฉลยตัวละคร) =====
-// หน้าตาเหมือนหน้า index (พื้นหลัง/หูกระต่าย/ประกายตกแต่ง/โลโก้) แต่ไม่มีข้อความ
+// หน้าตาเหมือนหน้า index (พื้นหลังกลาง BrandBackdrop/โลโก้) แต่ไม่มีข้อความ
 //   เริ่มด้วยพระจันทร์เปล่าๆ + วงจางๆ ขยายออก + ข้อความใบ้ให้แตะ
 //   แตะ -> กระต่ายถูกดึงขึ้นมาในโลโก้ -> วาบ + ประกายพุ่งออกด้านหลังโลโก้ -> ไปหน้า reveal
 //   ไม่แตะ -> รอ AUTO_PULL_MS แล้วเล่นให้เองแบบเดียวกัน (ผู้ใช้จะได้ไม่ค้างอยู่หน้านี้)
@@ -12,14 +12,6 @@ type Stage = 'moon' | 'rising' | 'full'
 const stage = ref<Stage>('moon')
 const timers: ReturnType<typeof setTimeout>[] = []
 let autoTimer: ReturnType<typeof setTimeout> | undefined
-
-// ประกายตกแต่ง 4 ดวง ตำแหน่งเดียวกับหน้า index
-const staticSparkles = [
-  { left: '11.9%', top: '22%', size: 16, color: 'var(--color-period-predicted)' },
-  { left: '4.9%', top: '34%', size: 24, color: 'var(--color-lavender)' },
-  { left: '81.5%', top: '43.1%', size: 26, color: 'var(--color-lavender)' },
-  { left: '92%', top: '76%', size: 14, color: 'var(--color-coral)' }
-]
 
 function goNext() {
   navigateTo('/onboarding/reveal')
@@ -62,22 +54,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="loading-page" @click="pullRabbit">
-    <!-- ตกแต่งเหมือนหน้า index: หูกระต่ายสีพาสเทลบน/ล่าง + ประกายลอยจางๆ -->
-    <div class="deco" aria-hidden="true">
-      <img class="ears ears-top" src="/brand/ears-top.svg" alt="" draggable="false">
-      <img class="ears ears-bottom" src="/brand/ears-bottom.svg" alt="" draggable="false">
-      <AmbientSparkles />
-      <svg
-        v-for="(s, i) in staticSparkles"
-        :key="i"
-        class="static-spark"
-        viewBox="0 0 20 20"
-        :fill="s.color"
-        :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, animationDelay: `${i * -0.7}s` }"
-      >
-        <path d="M10 0C10.778 5.889 14.111 9.222 20 10C14.111 10.778 10.778 14.111 10 20C9.222 14.111 5.889 10.778 0 10C5.889 9.222 9.222 5.889 10 0Z" />
-      </svg>
-    </div>
+    <!-- พื้นหลังเหมือนหน้า index: ใช้คอมโพเนนต์กลาง BrandBackdrop แก้ที่ไฟล์นั้นที่เดียว -->
+    <BrandBackdrop />
 
     <div class="logo-box">
       <BrandLogoMark :size="212" :stage="stage" />
@@ -93,7 +71,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* พื้นหลังและตกแต่งเหมือนหน้า index (เฟรม 428 x 926) */
 .loading-page {
   position: relative;
   display: flex;
@@ -101,55 +78,6 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-height: 100dvh;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--color-bg-end) 0%, var(--color-card) 100%);
-}
-
-.deco {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.ears {
-  position: absolute;
-  left: 50%;
-  z-index: 0;
-  width: 428px;
-  max-width: none;
-  height: 140px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.ears-top {
-  top: 0;
-}
-
-.ears-bottom {
-  bottom: 0;
-}
-
-.static-spark {
-  position: absolute;
-  z-index: 0;
-  display: block;
-  pointer-events: none;
-  animation: spark-twinkle 3.2s ease-in-out infinite;
-}
-
-@keyframes spark-twinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(0.8) rotate(18deg);
-  }
 }
 
 /* โลโก้อยู่กลางจอ ขยายนิดหนึ่งเท่าตอนเด้งกลางจอในหน้า index */
@@ -217,12 +145,6 @@ onBeforeUnmount(() => {
   }
   50% {
     transform: translateY(4px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .static-spark {
-    animation: none;
   }
 }
 </style>

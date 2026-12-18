@@ -158,7 +158,7 @@ function land(item: SnackItem | null) {
   resultKey.value++
   if (item) {
     if (!seenIds.value.includes(item.id)) seenIds.value = [...seenIds.value, item.id]
-    nextTick(() => sparkleBurst(resultRef.value, 12))
+    nextTick(() => sparkleBurst(resultRef.value, 7))
   }
 }
 
@@ -226,7 +226,7 @@ async function saveSnack() {
   savedName.value = snack.name
   savePhase.value = 'saved'
   await nextTick()
-  sparkleBurst(checkRef.value, 12)
+  sparkleBurst(checkRef.value, 7)
 }
 
 // ป๊อปอัพหลังบันทึก: "สุ่มอีก" = ปิดป๊อปอัพแล้วสุ่มเมนูใหม่ในหมวดเดิม / "ถัดไป" = ไปหน้าเช็คอิน

@@ -3,17 +3,14 @@
     <!-- ขั้น 1: ครบ 28 วันแล้ว -->
     <template v-if="step === 'intro'">
       <div class="relative flex flex-col items-center gap-2 py-6 text-center">
-        <svg
+        <BunnyHead
           v-for="(s, i) in introSparkles"
           :key="i"
-          viewBox="0 0 24 24"
+          :variant="bunnyVariant(i)"
+          :height="s.size * BUNNY_HEIGHT_RATIO"
           class="twinkle pointer-events-none absolute"
-          :style="{ left: s.left, top: s.top, width: `${s.size}px`, height: `${s.size}px`, color: s.color, animationDelay: `${s.delay}s` }"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path d="M12 0 Q13.4 10.6 24 12 Q13.4 13.4 12 24 Q10.6 13.4 0 12 Q10.6 10.6 12 0Z" />
-        </svg>
+          :style="{ left: s.left, top: s.top, color: s.color, animationDelay: `${s.delay}s` }"
+        />
         <h2 class="intro-title text-[26px] font-semibold">ครบ {{ CYCLE_LENGTH_DAYS }} วันแล้ว!</h2>
         <p class="text-[14px] font-normal text-moon-muted">เธอทำมาถึงวันสุดท้ายของรอบนี้แล้ว เก่งมากเลย</p>
       </div>
@@ -26,7 +23,7 @@
       </button>
     </template>
 
-    <!-- ผลของแต่ละเป้าหมาย โผล่ทีละข้อพร้อมหลอดสถานะ (ข้อที่ผ่านอยู่บน ไม่ผ่านอยู่ล่างและจาง) -->
+    <!-- ผลของแต่ละเป้าหมาย โผล่ทีละข้อพร้อมหลอดสถานะ ทุกข้อเริ่มด้วยสีชมพูเหมือนกัน ไม่บอกผลล่วงหน้า พอหลอดเต็ม (settledCount) ข้อที่ไม่ผ่านถึงค่อยๆ จางเป็นเทา -->
     <template v-else-if="step === 'result'">
       <h2 class="text-[18px] font-semibold text-moon-ink">ผลของรอบนี้</h2>
 
@@ -37,7 +34,7 @@
           class="result-card flex flex-col gap-2 rounded-xl px-4 py-3"
           :class="[
             i < shownCount ? 'result-card-in' : 'result-card-wait',
-            item.passed ? 'bg-moon-pink-soft/60' : 'bg-moon-chip/70 opacity-50',
+            item.passed || i >= settledCount ? 'bg-moon-pink-soft/60' : 'bg-moon-chip/70 opacity-50',
             item.passed && i < shownCount ? 'card-glow' : ''
           ]"
         >
@@ -48,29 +45,26 @@
                 {{ item.days }}/{{ CYCLE_LENGTH_DAYS }} วัน (ต้องได้ {{ item.rule.minDays }} วันขึ้นไป)
               </span>
             </span>
-            <!-- ป้ายผลลัพธ์: "ผ่าน" จะโผล่หลังหลอดเต็ม แล้วมีประกายพุ่งออกมารอบป้าย -->
+            <!-- ป้ายผลลัพธ์: ทั้ง "ผ่าน" และ "ไม่ผ่าน" โผล่หลังหลอดเต็มพร้อมกัน (ไม่บอกผลก่อน) เฉพาะ "ผ่าน" มีประกายพุ่งออกมารอบป้าย -->
             <span class="relative shrink-0">
               <span
                 class="block rounded-full px-3 py-1 text-[12px] font-medium"
                 :class="[
                   item.passed ? 'bg-moon-ink text-moon-on-ink' : 'bg-moon-card text-moon-muted',
-                  item.passed ? (i < shownCount ? 'badge-pop' : 'opacity-0') : ''
+                  i < shownCount ? 'badge-pop' : 'opacity-0'
                 ]"
               >
                 {{ item.passed ? 'ผ่าน' : 'ไม่ผ่าน' }}
               </span>
               <template v-if="item.passed && i < shownCount">
-                <svg
+                <BunnyHead
                   v-for="(star, k) in burstStars"
                   :key="k"
-                  viewBox="0 0 24 24"
+                  :variant="bunnyVariant(k)"
+                  :height="star.size * BUNNY_HEIGHT_RATIO"
                   class="burst-star pointer-events-none absolute left-1/2 top-1/2"
-                  :style="{ '--dx': `${star.dx}px`, '--dy': `${star.dy}px`, width: `${star.size}px`, height: `${star.size}px`, color: star.color, animationDelay: `calc(var(--bar-dur) + var(--bar-delay) + ${star.delay}s)` }"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M12 0 Q13.4 10.6 24 12 Q13.4 13.4 12 24 Q10.6 13.4 0 12 Q10.6 10.6 12 0Z" />
-                </svg>
+                  :style="{ '--dx': `${star.dx}px`, '--dy': `${star.dy}px`, color: star.color, animationDelay: `calc(var(--bar-dur) + var(--bar-delay) + ${star.delay}s)` }"
+                />
               </template>
             </span>
           </div>
@@ -79,7 +73,7 @@
           <div class="relative h-2 w-full rounded-full bg-moon-card">
             <div
               class="bar-fill h-full rounded-full"
-              :class="item.passed ? 'bg-moon-period' : 'bg-moon-muted/40'"
+              :class="item.passed || i >= settledCount ? 'bg-moon-period' : 'bg-moon-muted/40'"
               :style="{ width: i < shownCount ? `${Math.min(100, (item.days / CYCLE_LENGTH_DAYS) * 100)}%` : '0%' }"
             />
             <span
@@ -104,21 +98,19 @@
     <!-- ขั้น 3: อวตารที่ได้ หน้าตาเหมือนตอนได้อวตารครั้งแรก (ไม่บอกว่าเปลี่ยนอะไร) -->
     <template v-else-if="step === 'reveal'">
       <div class="relative flex flex-col items-center gap-3 py-2 text-center">
-        <svg
+        <BunnyHead
           v-for="(s, i) in revealSparkles"
           :key="i"
-          viewBox="0 0 24 24"
+          :variant="bunnyVariant(i)"
+          :height="s.size * BUNNY_HEIGHT_RATIO"
           class="sparkle pointer-events-none absolute"
-          :style="{ left: `calc(50% + ${s.x}px)`, top: `${s.y}px`, width: `${s.size}px`, height: `${s.size}px`, color: s.color, animationDelay: `${s.delay}s` }"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path d="M12 0 Q13.4 10.6 24 12 Q13.4 13.4 12 24 Q10.6 13.4 0 12 Q10.6 10.6 12 0Z" />
-        </svg>
+          :style="{ left: `calc(50% + ${s.x}px)`, top: `${s.y}px`, color: s.color, animationDelay: `${s.delay}s` }"
+        />
 
         <h2 class="reveal-in text-[20px] font-semibold text-moon-ink">{{ revealTitle }}</h2>
+        <p class="reveal-in -mt-1 text-[13px] font-normal text-moon-muted" style="animation-delay: 0.15s">{{ revealText }}</p>
 
-        <div class="reveal-pop relative mt-1 aspect-square w-[220px]">
+        <div class="reveal-pop relative mt-2 aspect-square w-[220px]">
           <div class="avatar-float absolute inset-0">
             <div class="absolute inset-[-12%] rounded-full bg-moon-pink/60 blur-[36px]" />
             <div class="absolute inset-0 overflow-hidden rounded-[22px] shadow-[0_10px_28px_color-mix(in_srgb,var(--color-coral)_30%,transparent)]">
@@ -126,8 +118,6 @@
             </div>
           </div>
         </div>
-
-        <p class="reveal-in mt-2 text-[13px] font-normal text-moon-muted" style="animation-delay: 0.3s">{{ revealText }}</p>
       </div>
 
       <button
@@ -286,16 +276,21 @@ function toggleGoal(id: number) {
 const FIRST_CARD_DELAY_MS = 800 // รอก่อนข้อแรกโผล่
 const CARD_GAP_MS = 1100 // ห่างกันระหว่างแต่ละข้อ
 const AFTER_LAST_MS = 3000 // รอหลังข้อสุดท้ายโผล่ แล้วไปหน้าอวตารเอง
+// หลังการ์ดโผล่นานเท่านี้ (หลอดเต็มพอดี) สีของข้อที่ไม่ผ่านถึงจะเปลี่ยนเป็นเทา ต้องเท่ากับ --bar-dur + --bar-delay ใน CSS (0.9s + 0.25s)
+const SETTLE_AFTER_MS = 1150
 
 const shownCount = ref(0) // โชว์ไปแล้วกี่ข้อ
+const settledCount = ref(0) // หลอดเต็มแล้วกี่ข้อ (ข้อที่ไม่ผ่านเริ่มเปลี่ยนเป็นสีเทา)
 const timers: ReturnType<typeof setTimeout>[] = []
 
 function startResults() {
   step.value = 'result'
   shownCount.value = 0
+  settledCount.value = 0
   const total = items.value.length
   for (let i = 0; i < total; i++) {
     timers.push(setTimeout(() => { shownCount.value = i + 1 }, FIRST_CARD_DELAY_MS + i * CARD_GAP_MS))
+    timers.push(setTimeout(() => { settledCount.value = i + 1 }, FIRST_CARD_DELAY_MS + i * CARD_GAP_MS + SETTLE_AFTER_MS))
   }
   const endAt = total ? FIRST_CARD_DELAY_MS + (total - 1) * CARD_GAP_MS + AFTER_LAST_MS : 600
   timers.push(setTimeout(() => { step.value = 'reveal' }, endAt))
@@ -306,12 +301,13 @@ function skipResults() {
   timers.forEach(t => clearTimeout(t))
   timers.length = 0
   shownCount.value = items.value.length
+  settledCount.value = items.value.length
   step.value = 'reveal'
 }
 
 onBeforeUnmount(() => timers.forEach(t => clearTimeout(t)))
 
-// ประกายตกแต่ง (ตำแหน่งเป็น % / px จากกึ่งกลาง, size = px, delay = วินาที)
+// กระต่ายลอยตกแต่ง (ตำแหน่งเป็น % / px จากกึ่งกลาง, size = ความกว้างเดิมของประกายดาว px แล้วคูณ BUNNY_HEIGHT_RATIO เป็นความสูงกระต่าย, delay = วินาที)
 const introSparkles = [
   { left: '12%', top: '14%', size: 16, delay: 0, color: 'var(--color-period-predicted)' },
   { left: '84%', top: '10%', size: 22, delay: 0.4, color: 'var(--color-coral)' },
@@ -319,7 +315,7 @@ const introSparkles = [
   { left: '90%', top: '66%', size: 14, delay: 1.3, color: 'var(--color-period-predicted)' },
   { left: '50%', top: '4%', size: 10, delay: 0.7, color: 'var(--color-period-day)' }
 ]
-// ประกายที่พุ่งออกจากป้าย "ผ่าน": dx/dy = ระยะที่พุ่งไป (px), size = ขนาด (px), delay = หน่วงเพิ่ม (วินาที)
+// กระต่ายที่พุ่งออกจากป้าย "ผ่าน": dx/dy = ระยะที่พุ่งไป (px), size = ขนาด (px), delay = หน่วงเพิ่ม (วินาที)
 const burstStars = [
   { dx: -46, dy: -30, size: 14, delay: 0, color: 'var(--color-period-predicted)' },
   { dx: -30, dy: 32, size: 10, delay: 0.1, color: 'var(--color-lavender)' },
@@ -520,7 +516,7 @@ function fail() {
   /* จังหวะหลอด: ใช้ร่วมกับป้าย "ผ่าน" + ประกาย ให้โผล่หลังหลอดเต็มพอดี (แก้ที่เดียวตรงนี้) */
   --bar-dur: 0.9s;
   --bar-delay: 0.25s;
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition: opacity 0.5s ease, transform 0.5s ease, background-color 0.6s ease;
 }
 
 .result-card-wait {
@@ -534,7 +530,7 @@ function fail() {
 
 /* หลอดสถานะค่อยๆ เต็ม */
 .bar-fill {
-  transition: width var(--bar-dur) cubic-bezier(0.22, 1, 0.36, 1) var(--bar-delay);
+  transition: width var(--bar-dur) cubic-bezier(0.22, 1, 0.36, 1) var(--bar-delay), background-color 0.6s ease;
 }
 
 /* ป้าย "ผ่าน" เด้งนิดหนึ่งหลังหลอดเต็ม */
