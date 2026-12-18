@@ -176,7 +176,7 @@ const imgStyle = computed(() => ({
              ปุ่มดินสอเป็น label + input ไฟล์ของตัวเอง กดที่ไอคอนแล้วเลือกรูปได้เหมือนกดที่วงกลม (เดิมกดทะลุ ไอคอนกดไม่ติดตรงส่วนที่ล้นออกนอกวงกลม) -->
         <label
           aria-label="เปลี่ยนรูป"
-          class="press-fade absolute flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-moon-ink text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)]"
+          class="press-fade absolute flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-moon-ink text-moon-on-ink shadow-[0_2px_6px_rgba(0,0,0,0.25)]"
           style="right: calc(14.6% - 22px); bottom: calc(14.6% - 22px)"
         >
           <FaIcon name="pencil" class="h-[18px] w-[18px]" />

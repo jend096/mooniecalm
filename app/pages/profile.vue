@@ -105,7 +105,7 @@ async function logout() {
               <NuxtLink
                 to="/profile-photo?mode=edit"
                 aria-label="แก้ไขรูปโปรไฟล์และชื่อเล่น"
-                class="absolute bottom-0 right-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-moon-ink text-white shadow-[0_2px_6px_rgba(0,0,0,0.25)] transition active:scale-95"
+                class="absolute bottom-0 right-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-moon-ink text-moon-on-ink shadow-[0_2px_6px_rgba(0,0,0,0.25)] transition active:scale-95"
               >
                 <FaIcon name="pencil" class="h-[18px] w-[18px]" />
               </NuxtLink>
@@ -126,7 +126,7 @@ async function logout() {
                 <NuxtLink
                   :to="field.to"
                   :aria-label="field.aria"
-                  class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-moon-ink text-white transition active:scale-95"
+                  class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-moon-ink text-moon-on-ink transition active:scale-95"
                 >
                   <FaIcon name="pencil" class="h-3.5 w-3.5" />
                 </NuxtLink>

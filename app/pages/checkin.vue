@@ -105,7 +105,7 @@
           <button
             v-if="isToday && !isAchieved(goal.goal_code) && !isDone(goal.goal_code)"
             type="button"
-            class="h-[32px] rounded-full bg-moon-ink px-4 text-sm font-medium text-white transition active:scale-95 disabled:opacity-60"
+            class="h-[32px] rounded-full bg-moon-ink px-4 text-sm font-medium text-moon-on-ink transition active:scale-95 disabled:opacity-60"
             :aria-label="`เช็คอิน ${goal.title}`"
             :disabled="savingGoalCode !== null"
             @click="toggleGoal(goal.goal_code, $event)"
@@ -164,14 +164,14 @@
           </button>
           <!-- วงกลมติ๊กถูก: สีเดียวกับติ๊กถูกหน้าอื่นทั้งแอป (bg-moon-period ← --color-period-day ใน tokens.css) -->
           <span v-else-if="item.kind !== 'pain'" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-moon-period">
-            <FaIcon name="check" class="h-[13px] w-[17px] text-white" />
+            <FaIcon name="check" class="h-[13px] w-[17px] text-moon-on-ink" />
           </span>
         </div>
       </div>
 
       <!-- เส้นเวลาตอนนี้ (เฉพาะวันนี้) -->
       <div v-if="isToday && (timelineDone.length || timelinePending.length)" class="flex items-center gap-[6px]">
-        <span class="rounded-full bg-moon-ink px-[10px] py-[2px] text-xs font-medium leading-[17px] text-white">ตอนนี้ {{ nowLabel }}</span>
+        <span class="rounded-full bg-moon-ink px-[10px] py-[2px] text-xs font-medium leading-[17px] text-moon-on-ink">ตอนนี้ {{ nowLabel }}</span>
         <span class="h-[2px] flex-1 bg-moon-ink" />
       </div>
 
@@ -204,7 +204,7 @@
           <div v-if="isToday" class="flex shrink-0 items-end self-stretch">
             <button
               type="button"
-              class="h-[32px] rounded-full bg-moon-ink px-4 text-sm font-medium text-white transition active:scale-95"
+              class="h-[32px] rounded-full bg-moon-ink px-4 text-sm font-medium text-moon-on-ink transition active:scale-95"
               :aria-label="`เช็คอิน ${item.title}`"
               @click="askConfirmDone(item, $event)"
             >

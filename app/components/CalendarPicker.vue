@@ -41,7 +41,7 @@ function selectDay(day: number | null) {
           type="button"
           class="mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm"
           :class="cell === modelValue
-            ? 'bg-moon-coral font-bold text-white'
+            ? 'bg-moon-coral font-bold text-moon-on-ink'
             : 'font-medium text-moon-ink'"
           @click="selectDay(cell)"
         >

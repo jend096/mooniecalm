@@ -1042,11 +1042,11 @@ function goToCheckin() {
             v-model="setupDate"
             type="date"
             :max="todayIso"
-            class="h-[40px] min-w-0 flex-1 rounded-xl border border-moon-gray bg-white px-3 text-sm text-moon-ink"
+            class="h-[40px] min-w-0 flex-1 rounded-xl border border-moon-gray bg-moon-card px-3 text-sm text-moon-ink"
           >
           <button
             type="button"
-            class="h-[40px] shrink-0 rounded-full bg-moon-ink px-4 text-sm font-medium text-white transition active:scale-95 disabled:opacity-50"
+            class="h-[40px] shrink-0 rounded-full bg-moon-ink px-4 text-sm font-medium text-moon-on-ink transition active:scale-95 disabled:opacity-50"
             :disabled="!setupDate || savingSetup"
             @click="saveFirstPeriod"
           >{{ savingSetup ? 'กำลังบันทึก...' : 'บันทึก' }}</button>
@@ -1250,7 +1250,7 @@ function goToCheckin() {
                     class="goal-tick flex h-[18px] w-[18px] items-center justify-center rounded-full bg-moon-period"
                     aria-label="สำเร็จ"
                   >
-                    <FaIcon name="check" class="h-[9px] w-[9px] text-white" />
+                    <FaIcon name="check" class="h-[9px] w-[9px] text-moon-on-ink" />
                   </span>
                   <span v-else aria-hidden="true" class="h-[18px] w-[18px] rounded-full border-[1.5px] border-moon-ink/25" />
                 </span>
@@ -1323,7 +1323,7 @@ function goToCheckin() {
       v-if="toastMessage"
       class="fixed inset-x-0 bottom-24 z-50 flex justify-center px-6"
     >
-      <div class="rounded-full bg-moon-ink px-4 py-2 text-[13px] font-normal text-white shadow-lg">
+      <div class="rounded-full bg-moon-ink px-4 py-2 text-[13px] font-normal text-moon-on-ink shadow-lg">
         {{ toastMessage }}
       </div>
     </div>

@@ -485,7 +485,7 @@ function goBack() {
   top: 0;
   left: -10000px;
   z-index: -1;
-  background: #fff;
+  background: var(--color-card);
   pointer-events: none;
 }
 </style>

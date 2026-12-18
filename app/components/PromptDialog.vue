@@ -28,7 +28,7 @@ function onBackdropClick() {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-6" @click.self="onBackdropClick">
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-moon-ink/30 px-6" @click.self="onBackdropClick">
     <div class="relative w-full max-w-sm rounded-3xl bg-moon-card px-6 pb-6 pt-7 text-center shadow-2xl">
       <!-- ปุ่มกากบาทปิด (เฉพาะตอนใส่ closable) -->
       <button

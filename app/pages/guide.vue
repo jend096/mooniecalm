@@ -494,7 +494,7 @@ onMounted(async () => {
       <p class="text-sm text-moon-muted">
         โหลดข้อมูลไม่สำเร็จ
       </p>
-      <button type="button" class="mt-4 rounded-full bg-moon-ink px-6 py-2 text-sm font-medium text-white" @click="navigateTo('/home')">
+      <button type="button" class="mt-4 rounded-full bg-moon-ink px-6 py-2 text-sm font-medium text-moon-on-ink" @click="navigateTo('/home')">
         กลับหน้าหลัก
       </button>
     </div>
@@ -573,7 +573,7 @@ onMounted(async () => {
             type="button"
             :disabled="isSaving"
             class="shrink-0 rounded-full px-5 py-2 text-sm font-medium leading-[21px] transition active:scale-95"
-            :class="chosenGuideIds.includes(guide.id) ? 'border border-moon-ink bg-moon-card text-moon-ink' : 'bg-moon-ink text-white'"
+            :class="chosenGuideIds.includes(guide.id) ? 'border border-moon-ink bg-moon-card text-moon-ink' : 'bg-moon-ink text-moon-on-ink'"
             @click="chooseGuide(guide)"
           >
             {{ chosenGuideIds.includes(guide.id) ? 'อ่านเพิ่มเติม' : 'เลือกอันนี้' }}
@@ -621,7 +621,7 @@ onMounted(async () => {
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
                   :class="levelChoice === level.value ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
                 >
-                  <FaIcon v-if="levelChoice === level.value" name="check" class="h-3 w-3 text-white" />
+                  <FaIcon v-if="levelChoice === level.value" name="check" class="h-3 w-3 text-moon-on-ink" />
                 </span>
               </button>
             </div>
@@ -767,7 +767,7 @@ onMounted(async () => {
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
                   :class="selectedLocations.includes(loc.code) ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
                 >
-                  <FaIcon v-if="selectedLocations.includes(loc.code)" name="check" class="h-3.5 w-3.5 text-white" />
+                  <FaIcon v-if="selectedLocations.includes(loc.code)" name="check" class="h-3.5 w-3.5 text-moon-on-ink" />
                 </span>
               </button>
             </div>

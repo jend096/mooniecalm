@@ -43,7 +43,7 @@ const tabs: { key: 'home' | 'checkin' | 'symptoms' | 'summary' | 'hospital', lab
              ปุ่มอื่น = ไม่มีวงกลม (โปร่งใส) ไอคอนเป็นเส้นสีเทาเข้ม  ขนาดวงกลมปรับที่ h-10 w-10 -->
         <span
           class="flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200"
-          :class="shownActive === tab.key ? 'bg-moon-period text-white shadow-[0_4px_10px_color-mix(in_srgb,var(--color-period-day)_45%,transparent)] -translate-y-1 scale-105' : 'bg-transparent'"
+          :class="shownActive === tab.key ? 'bg-moon-period text-moon-on-ink shadow-[0_4px_10px_color-mix(in_srgb,var(--color-period-day)_45%,transparent)] -translate-y-1 scale-105' : 'bg-transparent'"
         >
           <FaIcon v-if="shownActive === tab.key" :name="tab.icon" class="h-5 w-5" />
           <NavOutlineIcon v-else :name="tab.icon" class="h-6 w-6" />

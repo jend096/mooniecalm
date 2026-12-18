@@ -147,11 +147,11 @@ watch(visual, (v) => {
                   </mask>
                 </defs>
                 <g :mask="`url(#gd-mask-${i}-${k})`">
-                  <path class="gd-dash" :d="d" fill="none" stroke="#FF6E8A" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5.6 3" />
+                  <path class="gd-dash" :d="d" fill="none" style="stroke: var(--color-period-day)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5.6 3" />
                 </g>
                 <!-- หัวลูกศรสามเหลี่ยมทึบ วิ่งนำที่ปลายเส้นที่วาดไปถึง -->
                 <g class="gd-head" :style="{ offsetPath: `path('${d}')` }">
-                  <path d="M1.2 0L-10.8 -6.93L-10.8 6.93Z" fill="#FF6E8A" />
+                  <path d="M1.2 0L-10.8 -6.93L-10.8 6.93Z" style="fill: var(--color-period-day)" />
                 </g>
               </template>
             </svg>

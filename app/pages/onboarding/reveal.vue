@@ -81,7 +81,7 @@
         <!-- สรุปคำตอบ: หัวข้อตัวเล็ก + คำตอบตัวใหญ่ (พี่เบอร์รี่ว่าตัวหนังสือเล็กไป และโชว์แค่ตัวเลือกแล้วอ่านแปลกๆ) -->
         <div
           v-if="summaryItems.length"
-          class="relative mt-7 flex flex-col gap-3 rounded-2xl border border-white/80 bg-moon-card/45 px-5 py-4 text-left shadow-[0_8px_24px_color-mix(in_srgb,var(--color-coral)_12%,transparent)] backdrop-blur-md transition-all delay-150 duration-700"
+          class="relative mt-7 flex flex-col gap-3 rounded-2xl border border-moon-card/80 bg-moon-card/45 px-5 py-4 text-left shadow-[0_8px_24px_color-mix(in_srgb,var(--color-coral)_12%,transparent)] backdrop-blur-md transition-all delay-150 duration-700"
           :class="stage === 'done' ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'"
         >
           <div v-for="item in summaryItems" :key="item.label" class="flex flex-col">
@@ -99,7 +99,7 @@
         <!-- ปุ่มแชร์: แคปซูลดำชิดขวา ตาม Figma (แชร์เป็นรูปการ์ดทั้งใบ) -->
         <button
           type="button"
-          class="mt-5 flex items-center gap-2.5 self-end rounded-full bg-moon-ink py-[5px] pl-[5px] pr-3 text-xl font-medium text-white disabled:opacity-60"
+          class="mt-5 flex items-center gap-2.5 self-end rounded-full bg-moon-ink py-[5px] pl-[5px] pr-3 text-xl font-medium text-moon-on-ink disabled:opacity-60"
           :disabled="isSharing"
           @click="share"
         >
@@ -199,7 +199,7 @@
             class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2"
             :class="selectedGoalIds.includes(goal.id) ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
           >
-            <FaIcon name="check" v-if="selectedGoalIds.includes(goal.id)" class="text-white h-3 w-3" />
+            <FaIcon name="check" v-if="selectedGoalIds.includes(goal.id)" class="text-moon-on-ink h-3 w-3" />
           </span>
         </button>
       </div>
@@ -228,7 +228,7 @@
             </div>
           </div>
         </div>
-        <p class="text-sm font-normal text-white/80">
+        <p class="text-sm font-normal text-moon-on-ink/80">
           แตะที่ว่างๆ เพื่อปิด
         </p>
       </div>
@@ -238,7 +238,7 @@
       v-if="toastMessage"
       class="fixed inset-x-0 bottom-24 z-50 flex justify-center px-6"
     >
-      <div class="rounded-full bg-moon-ink px-4 py-2 text-[13px] font-normal text-white shadow-lg">
+      <div class="rounded-full bg-moon-ink px-4 py-2 text-[13px] font-normal text-moon-on-ink shadow-lg">
         {{ toastMessage }}
       </div>
     </div>

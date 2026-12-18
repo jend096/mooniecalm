@@ -62,7 +62,7 @@ async function onInstallClick() {
       v-if="isCard"
       type="button"
       aria-label="ปิดการ์ดติดตั้งแอป"
-      class="absolute -right-2 -top-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-moon-period text-white transition active:scale-95"
+      class="absolute -right-2 -top-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-moon-period text-moon-on-ink transition active:scale-95"
       @click="dismissCard"
     >
       <!-- ไอคอน X จาก Font Awesome Free (ข้อมูลรูปอยู่ใน app/utils/fa-icons.ts) -->

@@ -63,9 +63,7 @@ export default {
         'moon-placeholder': moon('--color-placeholder'),
         'moon-hint': moon('--color-hint'),
         'moon-error': moon('--color-error'),
-        'moon-on-ink': moon('--color-on-ink'),
-        // ชื่อเก่า (ยังมีหน้าเดิมใช้อยู่ ปรับครบแล้วค่อยลบ)
-        'moon-peach': moon('--color-accent-peach')
+        'moon-on-ink': moon('--color-on-ink')
       }
     }
   }

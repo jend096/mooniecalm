@@ -84,7 +84,7 @@ function shiftMonth(step: number) {
             :disabled="cell.disabled"
             class="mx-auto flex h-10 w-10 items-center justify-center rounded-full text-sm tabular-nums transition active:scale-90"
             :class="cell.key === selected
-              ? 'bg-moon-coral font-bold text-white'
+              ? 'bg-moon-coral font-bold text-moon-on-ink'
               : cell.key === max
                 ? 'border-2 border-moon-coral font-medium'
                 : cell.disabled

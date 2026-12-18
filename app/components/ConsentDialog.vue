@@ -13,7 +13,7 @@ const agreed = ref(false)
 </script>
 
 <template>
-  <div class="consent-backdrop fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-5">
+  <div class="consent-backdrop fixed inset-0 z-[70] flex items-center justify-center bg-moon-ink/30 px-5">
     <div
       class="consent-panel flex max-h-[88dvh] w-full max-w-[390px] flex-col rounded-[28px] bg-moon-card px-6 pb-6 pt-7 text-moon-ink shadow-2xl"
       role="dialog"
@@ -55,7 +55,7 @@ const agreed = ref(false)
           class="mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors"
           :class="agreed ? 'border-moon-period bg-moon-period' : 'border-moon-coral bg-moon-card'"
         >
-          <FaIcon v-if="agreed" name="check" class="h-3 w-3 text-white" />
+          <FaIcon v-if="agreed" name="check" class="h-3 w-3 text-moon-on-ink" />
         </span>
         <span>ฉันยินยอมให้ MoonieCalm เก็บและใช้ข้อมูลสุขภาพตามที่แจ้งข้างต้น</span>
       </label>

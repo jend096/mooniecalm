@@ -53,7 +53,7 @@
               <span
                 class="block rounded-full px-3 py-1 text-[12px] font-medium"
                 :class="[
-                  item.passed ? 'bg-moon-ink text-white' : 'bg-moon-card text-moon-muted',
+                  item.passed ? 'bg-moon-ink text-moon-on-ink' : 'bg-moon-card text-moon-muted',
                   item.passed ? (i < shownCount ? 'badge-pop' : 'opacity-0') : ''
                 ]"
               >
@@ -166,7 +166,7 @@
             class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
             :class="selectedIds.includes(goal.id) ? 'border-moon-period bg-moon-period' : 'border-moon-muted/40'"
           >
-            <FaIcon name="check" v-if="selectedIds.includes(goal.id)" class="text-white h-3 w-3" />
+            <FaIcon name="check" v-if="selectedIds.includes(goal.id)" class="text-moon-on-ink h-3 w-3" />
           </span>
         </button>
       </div>

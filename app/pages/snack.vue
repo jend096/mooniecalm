@@ -426,7 +426,7 @@ onMounted(async () => {
       <p class="text-sm text-moon-muted">
         โหลดข้อมูลไม่สำเร็จ
       </p>
-      <button type="button" class="mt-4 rounded-full bg-moon-ink px-6 py-2 text-sm font-medium text-white" @click="navigateTo('/home')">
+      <button type="button" class="mt-4 rounded-full bg-moon-ink px-6 py-2 text-sm font-medium text-moon-on-ink" @click="navigateTo('/home')">
         กลับหน้าหลัก
       </button>
     </div>
@@ -514,8 +514,8 @@ onMounted(async () => {
             <!-- สีพื้นไล่เฉดอ่อนๆ + ชั้นสีของใบถัดไปค่อยๆ จางเข้า-ออก ให้สีเปลี่ยนไหลต่อกันไม่กระตุก -->
             <span class="absolute inset-0" :style="{ background: card.base }" />
             <span class="shuffle-tint absolute inset-0" :style="{ background: card.tint }" />
-            <RabbitBlob class="absolute left-1/2 top-[34px] h-[150px] w-[150px] -translate-x-1/2 text-white/100" />
-            <svg viewBox="0 0 24 24" class="shuffle-sparkle absolute bottom-4 right-4 h-5 w-5 text-white" fill="currentColor" aria-hidden="true">
+            <RabbitBlob class="absolute left-1/2 top-[34px] h-[150px] w-[150px] -translate-x-1/2 text-moon-on-ink/100" />
+            <svg viewBox="0 0 24 24" class="shuffle-sparkle absolute bottom-4 right-4 h-5 w-5 text-moon-on-ink" fill="currentColor" aria-hidden="true">
               <path d="M12 0 Q13.4 10.6 24 12 Q13.4 13.4 12 24 Q10.6 13.4 0 12 Q10.6 10.6 12 0Z" />
             </svg>
           </div>
@@ -646,7 +646,7 @@ onMounted(async () => {
               class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2"
               :class="allergies.includes(label) ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
             >
-              <FaIcon v-if="allergies.includes(label)" name="check" class="h-3 w-3 text-white" />
+              <FaIcon v-if="allergies.includes(label)" name="check" class="h-3 w-3 text-moon-on-ink" />
             </span>
           </button>
 
@@ -665,7 +665,7 @@ onMounted(async () => {
                 class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2"
                 :class="otherOpen ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
               >
-                <FaIcon v-if="otherOpen" name="check" class="h-3 w-3 text-white" />
+                <FaIcon v-if="otherOpen" name="check" class="h-3 w-3 text-moon-on-ink" />
               </span>
             </button>
 
@@ -676,7 +676,7 @@ onMounted(async () => {
                   :key="label"
                   type="button"
                   :disabled="isSavingAllergy"
-                  class="rounded-full bg-moon-ink px-3 py-1.5 text-xs font-medium text-white"
+                  class="rounded-full bg-moon-ink px-3 py-1.5 text-xs font-medium text-moon-on-ink"
                   @click="toggleAllergy(label)"
                 >
                   {{ allergyDisplayLabel(label) }}<FaIcon name="xmark" class="ml-1 inline h-3 w-3" />
@@ -693,7 +693,7 @@ onMounted(async () => {
                 <button
                   type="submit"
                   :disabled="isSavingAllergy"
-                  class="shrink-0 rounded-full bg-moon-ink px-5 py-2.5 text-sm font-medium text-white"
+                  class="shrink-0 rounded-full bg-moon-ink px-5 py-2.5 text-sm font-medium text-moon-on-ink"
                 >
                   เพิ่ม
                 </button>
@@ -713,12 +713,12 @@ onMounted(async () => {
     </div>
 
     <!-- หลังกด "บันทึก": ดาวหมุน -> ติ๊กถูก -> ถามว่าจะสุ่มอีกหรือถัดไป (ต้องกดปุ่มเท่านั้น กดพื้นหลังไม่ปิด) -->
-    <div v-if="savePhase !== 'idle'" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-6">
+    <div v-if="savePhase !== 'idle'" class="fixed inset-0 z-50 flex items-center justify-center bg-moon-ink/30 px-6">
       <div class="w-full max-w-sm rounded-3xl bg-moon-card px-6 pb-6 pt-8 text-center shadow-2xl">
         <div class="mx-auto flex h-[84px] w-[84px] items-center justify-center">
           <BrandLogoMark v-if="savePhase === 'saving'" :size="84" stage="bob" />
           <span v-else ref="checkRef" class="check-pop flex h-[84px] w-[84px] items-center justify-center rounded-full bg-moon-period">
-            <svg viewBox="0 0 52 52" class="h-11 w-11" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 52 52" class="h-11 w-11 stroke-moon-on-ink" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path class="check-draw" d="M14 27 L23 36 L39 17" />
             </svg>
           </span>

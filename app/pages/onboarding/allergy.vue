@@ -131,7 +131,7 @@ function next() {
             class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2"
             :class="selected.includes(option) ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
           >
-            <FaIcon v-if="selected.includes(option)" name="check" class="h-3 w-3 text-white" />
+            <FaIcon v-if="selected.includes(option)" name="check" class="h-3 w-3 text-moon-on-ink" />
           </span>
         </button>
 
@@ -150,7 +150,7 @@ function next() {
               class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2"
               :class="otherOpen ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
             >
-              <FaIcon v-if="otherOpen" name="check" class="h-3 w-3 text-white" />
+              <FaIcon v-if="otherOpen" name="check" class="h-3 w-3 text-moon-on-ink" />
             </span>
           </button>
 
@@ -160,7 +160,7 @@ function next() {
                 v-for="label in otherLabels"
                 :key="label"
                 type="button"
-                class="rounded-full bg-moon-ink px-3 py-1.5 text-xs font-medium text-white"
+                class="rounded-full bg-moon-ink px-3 py-1.5 text-xs font-medium text-moon-on-ink"
                 @click="removeOther(label)"
               >
                 {{ otherWord(label) }}<FaIcon name="xmark" class="ml-1 inline h-3 w-3" />
@@ -176,7 +176,7 @@ function next() {
               >
               <button
                 type="submit"
-                class="shrink-0 rounded-full bg-moon-ink px-5 py-2.5 text-sm font-medium text-white"
+                class="shrink-0 rounded-full bg-moon-ink px-5 py-2.5 text-sm font-medium text-moon-on-ink"
               >
                 เพิ่ม
               </button>

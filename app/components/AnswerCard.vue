@@ -21,7 +21,7 @@ defineEmits<{ click: [] }>()
       class="ml-3 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2"
       :class="selected ? 'border-moon-period bg-moon-period' : 'border-moon-pink-soft bg-moon-card'"
     >
-      <FaIcon v-if="selected" name="check" class="h-3 w-3 text-white" />
+      <FaIcon v-if="selected" name="check" class="h-3 w-3 text-moon-on-ink" />
     </span>
   </button>
 </template>

@@ -50,7 +50,7 @@ function apply() {
           >
             <span
               class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2"
-              :class="picked.includes(c.key) ? 'border-moon-period bg-moon-period text-white' : 'border-moon-hint bg-moon-card'"
+              :class="picked.includes(c.key) ? 'border-moon-period bg-moon-period text-moon-on-ink' : 'border-moon-hint bg-moon-card'"
             >
               <FaIcon v-if="picked.includes(c.key)" name="check" class="h-3 w-3" />
             </span>

@@ -228,7 +228,7 @@ onMounted(async () => {
     <!-- ข้อความแจ้งผลหลังบันทึก -->
     <p
       v-if="message"
-      class="fixed left-1/2 top-24 z-40 -translate-x-1/2 rounded-full bg-moon-ink px-4 py-2 text-sm text-white shadow-lg"
+      class="fixed left-1/2 top-24 z-40 -translate-x-1/2 rounded-full bg-moon-ink px-4 py-2 text-sm text-moon-on-ink shadow-lg"
     >
       {{ message }}
     </p>

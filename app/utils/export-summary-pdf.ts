@@ -90,7 +90,7 @@ async function captureCanvas(root: HTMLElement): Promise<HTMLCanvasElement> {
   await document.fonts?.ready // รอฟอนต์ Anuphan โหลดเสร็จก่อน ไม่งั้นความกว้างข้อความที่วัดจะผิด
   // ฝังฟอนต์เอง (ถ้าดึงไม่สำเร็จ ปล่อยให้ไลบรารีลองฝังเอง)
   const fontEmbedCSS = await loadFontEmbedCss().catch(() => undefined)
-  const options = { pixelRatio: PIXEL_RATIO, backgroundColor: '#ffffff', ...(fontEmbedCSS ? { fontEmbedCSS } : {}) }
+  const options = { pixelRatio: PIXEL_RATIO, backgroundColor: readToken('--color-card', '#FFFFFF'), ...(fontEmbedCSS ? { fontEmbedCSS } : {}) }
   // Safari: การจับภาพครั้งแรกมักได้ภาพว่าง (ฟอนต์/รูปยังไม่ถูกฝัง) จึงเรียกอุ่นเครื่องหนึ่งรอบก่อน
   if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await toCanvas(root, options)
   return toCanvas(root, options)
@@ -111,7 +111,7 @@ export async function renderPdfPages(root: HTMLElement) {
     slice.width = canvas.width
     slice.height = sh
     const ctx = slice.getContext('2d')!
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = readToken('--color-card', '#FFFFFF')
     ctx.fillRect(0, 0, slice.width, slice.height)
     ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh)
 

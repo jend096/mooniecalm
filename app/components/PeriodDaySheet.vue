@@ -139,7 +139,7 @@ async function removeRow() {
           v-if="!rowCovering"
           type="button"
           :disabled="isSaving || isFuture"
-          class="flex w-full items-center justify-center gap-2 rounded-full bg-moon-coral py-3 text-sm font-semibold text-white transition disabled:opacity-40"
+          class="flex w-full items-center justify-center gap-2 rounded-full bg-moon-coral py-3 text-sm font-semibold text-moon-on-ink transition disabled:opacity-40"
           @click="logStart"
         >
           ประจำเดือนมาวันนี้

@@ -61,7 +61,7 @@
           :key="opt.code"
           type="button"
           class="extra-chip transition active:scale-95 disabled:active:scale-100"
-          :class="values.flow_amount === opt.code ? 'bg-moon-ink text-white' : 'bg-moon-pink-soft'"
+          :class="values.flow_amount === opt.code ? 'bg-moon-ink text-moon-on-ink' : 'bg-moon-pink-soft'"
           :disabled="!isToday"
           :aria-pressed="values.flow_amount === opt.code"
           @click="pickChoice('flow_amount', opt.code)"
@@ -80,7 +80,7 @@
           :key="opt.code"
           type="button"
           class="extra-chip extra-chip-color transition active:scale-95 disabled:active:scale-100"
-          :class="values.flow_color === opt.code ? 'border-moon-ink bg-moon-ink text-white' : 'border-moon-pink-soft bg-moon-card'"
+          :class="values.flow_color === opt.code ? 'border-moon-ink bg-moon-ink text-moon-on-ink' : 'border-moon-pink-soft bg-moon-card'"
           :disabled="!isToday"
           :aria-pressed="values.flow_color === opt.code"
           @click="pickChoice('flow_color', opt.code)"
@@ -100,7 +100,7 @@
           :key="opt.code"
           type="button"
           class="extra-chip transition active:scale-95 disabled:active:scale-100"
-          :class="values.discharge_color === opt.code ? 'bg-moon-ink text-white' : 'bg-moon-lavender-soft'"
+          :class="values.discharge_color === opt.code ? 'bg-moon-ink text-moon-on-ink' : 'bg-moon-lavender-soft'"
           :disabled="!isToday"
           :aria-pressed="values.discharge_color === opt.code"
           @click="pickChoice('discharge_color', opt.code)"
@@ -119,7 +119,7 @@
           :key="opt.code"
           type="button"
           class="extra-chip transition active:scale-95 disabled:active:scale-100"
-          :class="values.mood === opt.code ? 'bg-moon-ink text-white' : 'bg-moon-pink-soft'"
+          :class="values.mood === opt.code ? 'bg-moon-ink text-moon-on-ink' : 'bg-moon-pink-soft'"
           :disabled="!isToday"
           :aria-pressed="values.mood === opt.code"
           @click="pickChoice('mood', opt.code)"
@@ -142,7 +142,7 @@
           :key="s.id"
           type="button"
           class="extra-chip transition active:scale-95 disabled:active:scale-100"
-          :class="selectedSymptomIds.includes(s.id) ? 'bg-moon-ink text-white' : 'bg-moon-cream-soft'"
+          :class="selectedSymptomIds.includes(s.id) ? 'bg-moon-ink text-moon-on-ink' : 'bg-moon-cream-soft'"
           :disabled="!isToday"
           :aria-pressed="selectedSymptomIds.includes(s.id)"
           @click="pickSymptom(s.id)"
@@ -181,7 +181,7 @@
           :disabled="!isToday || values.medication_count >= MEDICATION_MAX"
           @click="changeMedication(1)"
         >
-          <FaIcon name="plus" class="icon-plus text-white" />
+          <FaIcon name="plus" class="icon-plus text-moon-on-ink" />
         </button>
       </div>
     </div>
