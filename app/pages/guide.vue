@@ -48,6 +48,8 @@ const allGuides = ref<GuideItem[]>([])
 const goalCodes = ref<string[]>([]) // เป้าหมายที่ผู้ใช้กำลังทำอยู่
 const chosenGuideIds = ref<number[]>([]) // คู่มือที่เลือกไว้แล้ววันนี้ (เลือกได้หลายอัน)
 const reading = ref<GuideItem | null>(null) // คู่มือที่กำลังโชว์ในการ์ดอ่านวิธีทำ (null = ไม่โชว์)
+// true = เปิดอ่านซ้ำจากปุ่ม "อ่านเพิ่มเติม" (เคยบันทึกไปแล้ว) -> ปุ่มในการ์ดเขียนว่า "ปิด" และไม่ขึ้นติ๊กถูก "บันทึกแล้ว" ซ้ำ
+const readingOnly = ref(false)
 const showSaved = ref(false) // true = กำลังโชว์ติ๊กถูก "บันทึกแล้ว" ครู่หนึ่ง (เล่นจบแล้วปิดเอง ผู้ใช้อยู่หน้าเดิม)
 
 // วันที่วันนี้แบบ YYYY-MM-DD ตามเวลาเครื่อง
@@ -343,6 +345,7 @@ function reopenSheet() {
 async function chooseGuide(guide: GuideItem) {
   if (isSaving.value) return
   if (chosenGuideIds.value.includes(guide.id)) {
+    readingOnly.value = true
     reading.value = guide
     return
   }
@@ -370,13 +373,15 @@ async function chooseGuide(guide: GuideItem) {
     return
   }
   chosenGuideIds.value = [...chosenGuideIds.value, guide.id]
+  readingOnly.value = false
   reading.value = guide
 }
 
 // ปิดการ์ดอ่านวิธีทำ (กดบันทึกหรือพื้นที่ว่าง) -> โชว์ติ๊กถูกให้รู้ว่าบันทึกแล้ว (SavedOverlay) แล้วอยู่หน้าเดิมต่อ ไม่ไปหน้าเช็คอิน
 function closeReading() {
   reading.value = null
-  showSaved.value = true
+  // เปิดอ่านซ้ำ = ไม่ได้บันทึกอะไรใหม่ จึงไม่ขึ้นติ๊กถูก "บันทึกแล้ว"
+  if (!readingOnly.value) showSaved.value = true
 }
 
 function goBack() {
@@ -797,7 +802,7 @@ onMounted(async () => {
       :steps="splitSteps(reading.steps)"
       :recommended="isRecommended(reading)"
       :guide-code="reading.guide_code"
-      button-label="บันทึก"
+      :button-label="readingOnly ? 'ปิด' : 'บันทึก'"
       @close="closeReading"
     />
 
